@@ -5,8 +5,6 @@ import play_icon from '../../assets/play_icon.png'
 import play_info from '../../assets/info_icon.png'
 import kms from '../../assets/kms.png' // Fallback image
 import TitleCards from '../TitleCards/TitleCards'
-import trailerVideo from '../../assets/trailer2.mp4'
-
 
 const HeroBanner = ({ 
   trailerUrl = null // Có thể truyền URL trailer từ bên ngoài
@@ -18,9 +16,10 @@ const HeroBanner = ({
   const [showMuteHint, setShowMuteHint] = useState(true) // Hiển thị gợi ý mute
   const videoRef = useRef(null)
   const titleCardsRef = useRef(null)
+  const hasAttemptedPlay = useRef(false) // Prevent multiple play attempts
 
-  // Sử dụng trailer.mp4 từ assets folder
-  const finalTrailerUrl = trailerUrl || trailerVideo
+  // Use public path instead of import to avoid bundling and enable browser caching
+  const finalTrailerUrl = trailerUrl || '/trailer2.mp4'
 
   const handleVideoError = () => {
     setVideoError(true)
@@ -105,12 +104,13 @@ const HeroBanner = ({
     }
   }, [isPaused])
 
-  // Auto play video khi component mount (luôn muted)
+  // Auto play video once when component mounts (always muted)
   useEffect(() => {
     const playVideo = async () => {
-      if (videoRef.current && finalTrailerUrl) {
+      if (videoRef.current && finalTrailerUrl && !hasAttemptedPlay.current) {
+        hasAttemptedPlay.current = true
         try {
-          // Luôn phát video với muted để tránh autoplay policy
+          // Always play muted to comply with autoplay policy
           videoRef.current.muted = true
           setIsMuted(true)
           await videoRef.current.play()
@@ -120,10 +120,10 @@ const HeroBanner = ({
       }
     }
 
-    // Delay một chút để video load xong
+    // Small delay to ensure video is loaded
     const timer = setTimeout(playVideo, 1000)
     return () => clearTimeout(timer)
-  }, [finalTrailerUrl])
+  }, []) // Empty dependency array to run only once
 
   // Ẩn gợi ý mute sau 5 giây
   useEffect(() => {
@@ -151,6 +151,9 @@ const HeroBanner = ({
           className="hero-video"
           loop
           playsInline
+          muted
+          preload="metadata"
+          crossOrigin="anonymous"
           onError={handleVideoError}
           onLoadedData={handleVideoLoad}
         >
