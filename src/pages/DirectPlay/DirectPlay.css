@@ -1,0 +1,68 @@
+.direct-play {
+  width: 100%;
+  min-height: 100vh;
+  padding: 100px 5%;
+  background-color: #141414;
+  color: white;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.direct-play-container {
+  background: rgba(0, 0, 0, 0.75);
+  padding: 60px 68px 40px;
+  border-radius: 4px;
+  width: 100%;
+  max-width: 500px;
+  text-align: center;
+}
+
+.direct-play-container h1 {
+  margin-bottom: 20px;
+  font-size: 32px;
+}
+
+.direct-play-container p {
+  margin-bottom: 30px;
+  color: #b3b3b3;
+  font-size: 16px;
+}
+
+.direct-play-container form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.direct-play-container input {
+  padding: 16px 20px;
+  border: none;
+  border-radius: 4px;
+  background: #333;
+  color: white;
+  font-size: 16px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.direct-play-container input:focus {
+  outline: 2px solid white;
+}
+
+.direct-play-container button {
+  padding: 16px;
+  background: #e50914;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s;
+  width: 100%;
+}
+
+.direct-play-container button:hover {
+  background: #c11119;
+}
