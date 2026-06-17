@@ -215,7 +215,35 @@
         right: -20px;
     }
     
-    .card-list img {
+    .card-list .card {
         width: 200px;
+        height: 112px;
+    }
+}
+
+@media (max-width: 500px) {
+    .title-cards {
+        margin-top: 30px;
+    }
+    
+    .scroll-button {
+        display: none; /* Usually hidden on mobile because users just swipe */
+    }
+    
+    .card-list img, .card-list .card {
+        width: 140px;
+        height: 78px;
+    }
+    
+    .title-cards h2 {
+        font-size: 16px;
+    }
+    
+    .card-overlay {
+        padding: 5px;
+    }
+    
+    .card-title {
+        font-size: 11px;
     }
 }

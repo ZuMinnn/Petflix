@@ -13,6 +13,7 @@ import { onAuthStateChanged } from 'firebase/auth'
 const Navbar = () => {
   const navigate = useNavigate();
   const [userName, setUserName] = useState('');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   
   const handleHomeClick = () => {
     navigate('/');
@@ -50,13 +51,19 @@ const Navbar = () => {
           onClick={handleHomeClick}
           style={{ cursor: 'pointer' }}
         />
-        <ul>
-            <li onClick={handleHomeClick} style={{ cursor: 'pointer' }}>Home</li>
-            <li onClick={() => navigate('/simple-movies?page=1')} style={{ cursor: 'pointer' }}>TV Shows</li>
-            <li onClick={() => navigate('/simple-movies?page=1')} style={{ cursor: 'pointer' }}>Movies</li>
-            <li onClick={() => navigate('/simple-movies?page=1')} style={{ cursor: 'pointer' }}>New & Popular</li>
-            <li onClick={() => navigate('/anime-list?page=1')} style={{ cursor: 'pointer' }}>Anime</li>
-            <li>Browser By Language</li>
+        <div className="mobile-menu-toggle" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
+          <svg viewBox="0 0 24 24" width="24" height="24" stroke="white" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </div>
+        <ul className={isMobileMenuOpen ? 'mobile-active' : ''}>
+            <li onClick={() => { handleHomeClick(); setIsMobileMenuOpen(false); }} style={{ cursor: 'pointer' }}>Home</li>
+            <li onClick={() => { navigate('/simple-movies?page=1'); setIsMobileMenuOpen(false); }} style={{ cursor: 'pointer' }}>TV Shows</li>
+            <li onClick={() => { navigate('/simple-movies?page=1'); setIsMobileMenuOpen(false); }} style={{ cursor: 'pointer' }}>Movies</li>
+            <li onClick={() => { navigate('/simple-movies?page=1'); setIsMobileMenuOpen(false); }} style={{ cursor: 'pointer' }}>New & Popular</li>
+            <li onClick={() => { navigate('/anime-list?page=1'); setIsMobileMenuOpen(false); }} style={{ cursor: 'pointer' }}>Anime</li>
         </ul>
       </div>
       <div className='navbar-right'>

@@ -326,10 +326,15 @@
 
 @media (max-width: 480px) {
   .history-grid {
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 6px;
   }
   
   .history-poster-container {
-      height: 90px;
+      height: 73px; /* 16:9 for 130px */
+  }
+
+  .history-title {
+      font-size: 0.85rem;
   }
 }

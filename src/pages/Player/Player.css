@@ -383,15 +383,46 @@
 @media (max-width: 768px) {
     .player-top-bar {
         padding: 15px 4%;
+        flex-wrap: wrap; /* Cho phép các phần tử rớt dòng */
+        gap: 10px;
+        background: rgba(0, 0, 0, 0.7); /* Thêm nền đặc để chữ không bị chìm vào video khi rớt dòng */
     }
     
     .movie-title h2 {
-        font-size: 18px;
+        font-size: 16px;
+        max-width: 150px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
     
     .back-button {
-        padding: 8px 15px;
-        font-size: 14px;
+        padding: 6px 10px;
+        font-size: 12px;
+    }
+
+    .player-controls-right {
+        width: 100%; /* Đẩy thanh công cụ bên phải xuống một dòng mới */
+        margin-left: 0;
+        justify-content: flex-start;
+        gap: 10px;
+        flex-wrap: nowrap;
+        overflow-x: auto; /* Cho phép cuộn ngang nếu có quá nhiều nút */
+        padding-bottom: 5px;
+        /* Hide scrollbar for cleaner look */
+        scrollbar-width: none; 
+        -ms-overflow-style: none;
+    }
+    
+    .player-controls-right::-webkit-scrollbar {
+        display: none;
+    }
+
+    .episode-dropdown, .movie-details-btn, .home-btn, .source-toggle {
+        padding: 6px 12px;
+        font-size: 13px;
+        min-width: 100px;
+        flex-shrink: 0; /* Ngăn các nút bị bóp méo khi cuộn */
     }
     
     .player-controls {
@@ -417,13 +448,13 @@
     }
     
     .center-play-button {
-        width: 80px;
-        height: 80px;
+        width: 60px;
+        height: 60px;
     }
     
     .center-play-button svg {
-        width: 60px;
-        height: 60px;
+        width: 40px;
+        height: 40px;
     }
 
     .keyboard-hints {
