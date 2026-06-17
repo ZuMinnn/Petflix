@@ -936,7 +936,7 @@ const AnimeList = () => {
           <p>Trang {page} / {totalPages} • {totalItems.toLocaleString()} anime</p>
         </div>
 
-        {/* Search Bar */}
+        {/* Search Bar
         <div className='search-bar-container'>
           <div className='search-bar'>
             <input 
@@ -965,7 +965,7 @@ const AnimeList = () => {
               </button>
             </div>
           )}
-        </div>
+        </div> */}
 
         {/* Error Message */}
         {error && <div className='error-message'>{error}</div>}
@@ -1014,10 +1014,10 @@ const AnimeList = () => {
                         <h3>{movie?.name || movie?.origin_name}</h3>
                         <p>{movie?.year || movie?._tmdb?.release_date?.split('-')[0]}</p>
                         {movie?.quality && <span className='quality'>{movie.quality}</span>}
-                        <span className='anime-tag'>🎌 Anime</span>
+                        <span className='anime-tag'>Anime</span>
                         {movie?._tmdb && (
                           <span className='tmdb-indicator' title='Có dữ liệu TMDB chất lượng cao'>
-                            ✨ HD
+                            HD
                           </span>
                         )}
                       </div>
@@ -1031,17 +1031,17 @@ const AnimeList = () => {
             {/* No Results */}
             {movies.length === 0 && !loading && (
               <div className='no-results'>
-                <h3>🔍 Không tìm thấy anime nào</h3>
+                <h3>Không tìm thấy anime nào</h3>
                 <p><strong>Trang hiện tại:</strong> {page}</p>
                 <p><strong>Tổng số trang:</strong> {totalPages}</p>
                 <p><strong>Tổng số anime:</strong> {totalItems}</p>
                 
                 <div style={{ marginTop: '20px', display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
-                  <button onClick={() => loadMovies(page, keyword)}>🔄 Thử lại</button>
+                  <button onClick={() => loadMovies(page, keyword)}>Thử lại</button>
                   {page > 1 && (
-                    <button onClick={() => handlePageChange(1)}>📄 Về trang 1</button>
+                    <button onClick={() => handlePageChange(1)}>Về trang 1</button>
                   )}
-                  <button onClick={() => navigate('/')}>🏠 Về trang chủ</button>
+                  <button onClick={() => navigate('/')}>Về trang chủ</button>
                 </div>
               </div>
             )}

@@ -3,7 +3,6 @@ import Home from './pages/Home/Home'
 import { Routes, Route, useNavigate } from 'react-router-dom'
 import Login from './pages/Login/Login'
 import Player from './pages/Player/Player'
-import Movies from './pages/Movies/Movies'
 import Search from './pages/Search/Search'
 import SimpleMovies from './pages/SimpleMovies/SimpleMovies'
 import AnimeList from './pages/AnimeList/AnimeList'
@@ -35,7 +34,6 @@ const App = () => {
         <Route path='/' element={<Home/>}/> 
         <Route path='/login' element={<Login/>}/> 
         <Route path='/player/:id' element={<Player/>}/> 
-        <Route path='/movies' element={<Movies/>}/>
         <Route path='/watch' element={<Player/>}/>
         <Route path='/search' element={<Search/>}/>
         <Route path='/simple-movies' element={<SimpleMovies/>}/>

@@ -101,15 +101,17 @@ const Player = () => {
       
       setEpisodes(flattenedEpisodes);
       
-      // Tìm tập hiện tại dựa trên episodeSlug
+      // Tìm tập hiện tại dựa trên episodeSlug hoặc link_m3u8
       const current = flattenedEpisodes.find(ep => 
-        ep.slug === location.state?.episodeSlug ||
-        ep.title === location.state?.episodeSlug ||
-        ep.name === location.state?.episodeSlug
+        (ep.slug && ep.slug === location.state?.episodeSlug) ||
+        (ep.name && ep.name === location.state?.episodeSlug) ||
+        (ep.title && ep.title === location.state?.episodeSlug) ||
+        (ep.link_m3u8 && ep.link_m3u8 === location.state?.link_m3u8) ||
+        (ep.link_embed && ep.link_embed === location.state?.link_embed)
       );
-      setCurrentEpisode(current);
+      setCurrentEpisode(current || flattenedEpisodes[0]);
     }
-  }, [location.state?.episodes, location.state?.episodeSlug]);
+  }, [location.state?.episodes, location.state?.episodeSlug, location.state?.link_m3u8, location.state?.link_embed]);
 
   // Initialize video sources and fallbacks
   useEffect(() => {
@@ -440,10 +442,10 @@ const Player = () => {
     <div className="player">
       {/* Top Bar - only Back button */}
       <div className={'player-top-bar show'}>
-        <button className="back-button" onClick={handleBack}>
+        {/* <button className="back-button" onClick={handleBack}>
           <img src={back_arrow} alt="Back" />
           Back
-        </button>
+        </button> */}
         {title && (
           <div className="movie-title">
             <h2>{title}</h2>
@@ -455,15 +457,12 @@ const Player = () => {
             <div className="episode-selector">
               <select 
                 value={(() => {
+                  if (!currentEpisode || episodes.length === 0) return 0;
                   const currentIndex = episodes.findIndex(ep => 
-                    ep.slug === location.state?.episodeSlug ||
-                    ep.title === location.state?.episodeSlug ||
-                    ep.name === location.state?.episodeSlug ||
-                    ep.slug === currentEpisode?.slug ||
-                    ep.title === currentEpisode?.title ||
-                    ep.name === currentEpisode?.name
+                    (ep.link_m3u8 && ep.link_m3u8 === currentEpisode.link_m3u8) ||
+                    (ep.link_embed && ep.link_embed === currentEpisode.link_embed) ||
+                    (ep.slug && ep.slug === currentEpisode.slug)
                   );
-
                   return currentIndex >= 0 ? currentIndex : 0;
                 })()}
                 onChange={(e) => {

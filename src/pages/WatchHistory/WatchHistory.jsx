@@ -174,9 +174,7 @@ const MoviePoster = ({ movieSlug, title, index = 0 }) => {
   if (loading) {
     return (
       <div className='history-poster'>
-        <div className='history-placeholder loading-placeholder'>
-          ⏳
-        </div>
+        <div className='history-placeholder loading-placeholder'></div>
       </div>
     )
   }
@@ -184,9 +182,7 @@ const MoviePoster = ({ movieSlug, title, index = 0 }) => {
   if (!posterUrl || imageError || posterCache.get(movieSlug) === 'error') {
     return (
       <div className='history-poster'>
-        <div className='history-placeholder'>
-          📺
-        </div>
+        <div className='history-placeholder empty-state'></div>
       </div>
     )
   }
@@ -226,7 +222,7 @@ const WatchHistory = () => {
       
       setWatchHistory(history)
     } catch (error) {
-      console.error('❌ Error loading watch history:', error)
+      console.error('Error loading watch history:', error)
     } finally {
       setLoading(false)
     }
@@ -264,13 +260,16 @@ const WatchHistory = () => {
         setWatchHistory([])
         
       } catch (error) {
-        console.error('❌ Error clearing history:', error)
+        console.error('Error clearing history:', error)
       }
     }
   }
 
   // Remove single movie from history
-  const removeFromHistory = async (movieSlug) => {
+  const removeFromHistory = async (movieSlug, e) => {
+    if (e) {
+      e.stopPropagation();
+    }
     try {
       if (!user) return
       
@@ -280,24 +279,71 @@ const WatchHistory = () => {
       setWatchHistory(prev => prev.filter(item => item.movieSlug !== movieSlug))
       
     } catch (error) {
-      console.error('❌ Error removing from history:', error)
+      console.error('Error removing from history:', error)
     }
   }
 
   // Continue watching
-  const continueWatching = (historyItem) => {
-    const state = {
-      title: historyItem.title,
-      movieSlug: historyItem.movieSlug,
-      episodeSlug: historyItem.episodeSlug,
-      returnPath: '/watch-history'
+  const continueWatching = async (historyItem) => {
+    try {
+      // Optional loading state could go here
+      const detail = await fetchMovieDetailBySlug(historyItem.movieSlug);
+      
+      let selectedEpisode = null;
+      let episodesList = [];
+      
+      if (detail && detail.episodes) {
+        episodesList = detail.episodes;
+        // Search inside server_data for the episode
+        for (const server of episodesList) {
+          if (server.server_data) {
+            const ep = server.server_data.find(e => 
+              e.slug === historyItem.episodeSlug || 
+              e.name === historyItem.episodeSlug
+            );
+            if (ep) {
+              selectedEpisode = ep;
+              break;
+            }
+          }
+        }
+      }
+
+      // Fallback to first episode if not found
+      if (!selectedEpisode && episodesList[0]?.server_data?.[0]) {
+        selectedEpisode = episodesList[0].server_data[0];
+      }
+
+      const state = {
+        movieSlug: historyItem.movieSlug,
+        episodeSlug: selectedEpisode?.slug || historyItem.episodeSlug,
+        title: `${detail?.movie?.name || historyItem.title.split(' - ')[0]} - ${selectedEpisode?.name || selectedEpisode?.slug || historyItem.episodeSlug}`,
+        link_m3u8: selectedEpisode?.link_m3u8,
+        link_embed: selectedEpisode?.link_embed,
+        episodes: episodesList,
+        returnPath: '/watch-history'
+      };
+      
+      navigate('/watch', { state });
+    } catch (e) {
+      console.error('Error preparing movie for playback:', e);
+      // Fallback if fetch fails (player might crash without source, but we try)
+      navigate('/watch', { 
+        state: {
+          title: historyItem.title,
+          movieSlug: historyItem.movieSlug,
+          episodeSlug: historyItem.episodeSlug,
+          returnPath: '/watch-history'
+        } 
+      });
     }
-    
-    navigate('/watch', { state })
   }
 
   // View movie details
-  const viewMovieDetails = async (historyItem) => {
+  const viewMovieDetails = async (historyItem, e) => {
+    if(e) {
+      e.stopPropagation();
+    }
     setSelectedMovie({
       slug: historyItem.movieSlug,
       name: historyItem.title
@@ -334,6 +380,29 @@ const WatchHistory = () => {
     if (!duration || duration <= 0) return '0%'
     const percent = Math.round((currentTime / duration) * 100)
     return `${Math.min(100, Math.max(0, percent))}%`
+  }
+
+  // Format episode string cleanly
+  const formatEpisodeStr = (item) => {
+    // If title already contains the episode clearly separated by ' - ', we might not need this,
+    // but just in case, we can format the episodeSlug to display nicely.
+    if (!item.episodeSlug) return '';
+    if (item.episodeSlug.toLowerCase() === 'full' || item.episodeSlug.toLowerCase() === 'full-movie') {
+       return 'Full';
+    }
+    
+    // Convert 'tap-5' or 'episode-5' to 'Tập 5'
+    let formatted = item.episodeSlug;
+    if (formatted.toLowerCase().startsWith('tap-')) {
+       formatted = formatted.replace(/^tap-/i, 'Tập ');
+    } else if (formatted.toLowerCase().startsWith('episode-')) {
+       formatted = formatted.replace(/^episode-/i, 'Tập ');
+    } else {
+       formatted = formatted.replace(/-/g, ' ');
+       formatted = formatted.charAt(0).toUpperCase() + formatted.slice(1);
+    }
+    
+    return formatted;
   }
 
   // Debug Firebase + localStorage
@@ -382,10 +451,10 @@ Poster Cache: ${posterCacheCount} entries`)
       try {
         localStorage.removeItem(CACHE_KEY)
         posterCache.clear()
-        alert('✅ Đã xóa cache poster thành công!')
+        alert('Đã xóa cache poster thành công!')
       } catch (error) {
         console.error('Error clearing poster cache:', error)
-        alert('❌ Lỗi khi xóa cache poster!')
+        alert('Lỗi khi xóa cache poster!')
       }
     }
   }
@@ -432,10 +501,10 @@ Poster Cache: ${posterCacheCount} entries`)
         await saveWatchProgress(user.uid, entry.movieSlug, entry.episodeSlug, entry.data)
       }
       
-      alert('🔥 Đã tạo test data lên Firebase! Click "Làm mới" để xem.')
+      alert('Đã tạo test data lên Firebase! Click "Làm mới" để xem.')
       loadWatchHistory()
     } catch (error) {
-      console.error('❌ Error creating test data:', error)
+      console.error('Error creating test data:', error)
       alert('Lỗi tạo test data!')
     }
   }
@@ -457,10 +526,10 @@ Poster Cache: ${posterCacheCount} entries`)
     
     try {
       await saveWatchProgress(user.uid, movieSlug, episodeSlug, testData)
-      alert('🔥 Đã lưu test progress lên Firebase! Click "Làm mới" để xem.')
+      alert('Đã lưu test progress lên Firebase! Click "Làm mới" để xem.')
       loadWatchHistory()
     } catch (error) {
-      console.error('❌ Error saving manual progress:', error)
+      console.error('Error saving manual progress:', error)
       alert('Lỗi lưu test progress!')
     }
   }
@@ -476,39 +545,24 @@ Poster Cache: ${posterCacheCount} entries`)
       <div className='watch-history-container'>
         {/* Header */}
         <div className='history-header'>
-          <button onClick={() => navigate('/')} className='back-btn'>
-            ← Trang chủ
-          </button>
-          <h1>Phim đã xem</h1>
-          <div className='history-actions'>
+          <h1>Danh sách đang xem</h1>
+        </div>
+
+        <div className='history-actions-top'>
             <button onClick={loadWatchHistory} className='refresh-btn'>
                Làm mới
-            </button>
-            <button onClick={debugLocalStorage} className='debug-btn'>
-              🐛 Debug
-            </button>
-            <button onClick={clearPosterCache} className='clear-cache-btn'>
-              🗑️ Clear Cache
-            </button>
-            <button onClick={createTestData} className='test-btn'>
-              🧪 Test Data
-            </button>
-            <button onClick={manualSaveProgress} className='manual-btn'>
-              💾 Manual Save
             </button>
             {watchHistory.length > 0 && (
               <button onClick={clearHistory} className='clear-btn'>
                  Xóa tất cả
               </button>
             )}
-          </div>
         </div>
 
         {/* Loading State */}
         {loading ? (
           <div className='history-loading'>
             <div className='loading-spinner'></div>
-            <p>Đang tải lịch sử xem phim...</p>
           </div>
         ) : (
           <>
@@ -516,7 +570,7 @@ Poster Cache: ${posterCacheCount} entries`)
             {watchHistory.length > 0 ? (
               <div className='history-grid'>
                                  {watchHistory.map((item, index) => (
-                   <div key={item.id || item.movieSlug || index} className='history-card'>
+                   <div key={item.id || item.movieSlug || index} className='history-card' onClick={() => continueWatching(item)}>
                     <div className='history-poster-container'>
                       <MoviePoster 
                         movieSlug={item.movieSlug} 
@@ -530,56 +584,51 @@ Poster Cache: ${posterCacheCount} entries`)
                         ></div>
                       </div>
                       <div className='history-overlay'>
-                        <button 
-                          className='continue-btn'
-                          onClick={() => continueWatching(item)}
-                        >
-                          ▶ Tiếp tục
-                        </button>
-                        <button 
-                          className='details-btn'
-                          onClick={() => viewMovieDetails(item)}
-                        >
-                           Chi tiết
-                        </button>
+                         <svg className='play-icon' viewBox="0 0 24 24" fill="white" width="40px" height="40px">
+                             <path d="M8 5v14l11-7z" />
+                         </svg>
                       </div>
+                      <button 
+                        className='remove-btn'
+                        onClick={(e) => removeFromHistory(item.movieSlug, e)}
+                        title="Xóa khỏi danh sách"
+                      >
+                         <svg viewBox="0 0 24 24" fill="white" width="20px" height="20px">
+                             <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+                         </svg>
+                      </button>
                     </div>
                     <div className='history-info'>
-                      <h3 className='history-title'>{item.title || 'Không rõ tên'}</h3>
+                      <div className='history-title-row'>
+                        <h3 className='history-title'>
+                            {item.title ? item.title.split(' - ')[0] : 'Không rõ tên'}
+                        </h3>
+                        <button 
+                            className='details-btn'
+                            onClick={(e) => viewMovieDetails(item, e)}
+                            title="Thông tin chi tiết"
+                        >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="20px" height="20px">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <path d="M12 16v-4"></path>
+                                <path d="M12 8h.01"></path>
+                            </svg>
+                        </button>
+                      </div>
                       <p className='history-episode'>
-                        Tậ nep: {item.episodeSlug || 'N/A'}
-                      </p>
-                      <p className='history-progress'>
-                        Đã xem
+                        {formatEpisodeStr(item)}
                       </p>
                       <p className='history-time'>
                         {formatWatchTime(item.updatedAt)}
                       </p>
-                      <button 
-                        className='remove-btn'
-                        onClick={() => removeFromHistory(item.movieSlug)}
-                      >
-                        ✕ Xóa
-                      </button>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
               <div className='history-empty'>
-                <div className='empty-icon'>📺</div>
-                <h2>Chưa có phim nào trong lịch sử</h2>
-                <p>Bắt đầu xem phim để theo dõi tiến độ của bạn</p>
-                
-                <div className='debug-info'>
-                  <h3>🔧 Debug Steps:</h3>
-                  <ol>
-                    <li>Click <strong>"🐛 Debug"</strong> để kiểm tra localStorage</li>
-                    <li>Click <strong>"🧪 Test Data"</strong> để tạo dữ liệu mẫu</li>
-                    <li>Hoặc đi xem phim thật và quay lại</li>
-                  </ol>
-                  <p><strong>Lưu ý:</strong> Chỉ phim có movieSlug và episodeSlug mới được track</p>
-                </div>
+                <h2>Bạn chưa xem phim nào</h2>
+                <p>Khám phá và xem các bộ phim yêu thích của bạn ngay hôm nay.</p>
                 
                 <div className='action-buttons'>
                   <button 
@@ -587,12 +636,6 @@ Poster Cache: ${posterCacheCount} entries`)
                     className='browse-btn'
                   >
                     Khám phá phim
-                  </button>
-                  <button 
-                    onClick={createTestData} 
-                    className='test-data-btn'
-                  >
-                    🧪 Tạo dữ liệu test
                   </button>
                 </div>
               </div>
