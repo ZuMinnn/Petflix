@@ -100,7 +100,7 @@ const MovieDetailsPanel = ({ open, onClose, movie, detail }) => {
       <div className='mdp-shell'>
         <div className='mdp-banner' style={{ backgroundImage: backdrop ? `url(${backdrop})` : 'none' }}>
           <div className='mdp-gradient' />
-          <button className='mdp-close' onClick={onClose}>✕</button>
+         
           <div className='mdp-banner-content'>
             <h3 className='mdp-title'>{title}</h3>
             {desc && <p className='mdp-desc'>{desc}</p>}

@@ -74,10 +74,54 @@
 }
 
 @media (max-width: 600px) {
-  .mdp-shell { inset: 0; border-radius: 0; }
-  .mdp-banner { min-height: 260px; }
-  .mdp-episode-list { grid-template-columns: 1fr; }
-  .mdp-episode { align-items: center; }
+  .mdp-shell { 
+    position: absolute;
+    inset: 6vh 12px 8vh 12px; 
+    border-radius: 12px; 
+    overflow: hidden;
+    overflow-y: auto;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.7);
+  }
+  .mdp-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    top: 10px;
+    right: 10px;
+    width: 32px;
+    height: 32px;
+    background: rgba(0,0,0,0.65);
+    backdrop-filter: blur(4px);
+    border: 1px solid rgba(255,255,255,0.2);
+    font-size: 16px;
+    z-index: 5;
+  }
+  .mdp-banner { min-height: 200px; height: 32vh; }
+  .mdp-banner-content { left: 16px; right: 16px; bottom: 14px; }
+  .mdp-title { font-size: 20px; margin-bottom: 6px; }
+  .mdp-desc { font-size: 13px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .mdp-play { padding: 8px 14px; font-size: 14px; }
+  .mdp-body { padding: 12px 14px 18px; max-height: none; }
+  .mdp-server-name { font-size: 15px; margin: 6px 4px 8px; }
+  .mdp-episode-list { 
+    grid-template-columns: repeat(3, 1fr); 
+    gap: 6px; 
+  }
+  .mdp-episode { 
+    flex-direction: column;
+    align-items: center; 
+    justify-content: center;
+    padding: 10px 6px; 
+    gap: 0;
+    text-align: center;
+    min-height: 0;
+  }
+  .mdp-episode-thumb { display: none; }
+  .mdp-episode-title { 
+    font-size: 12px; 
+    -webkit-line-clamp: 1;
+    text-align: center;
+    word-break: break-all;
+  }
+  .mdp-episode-desc { display: none; }
 }
-
-
