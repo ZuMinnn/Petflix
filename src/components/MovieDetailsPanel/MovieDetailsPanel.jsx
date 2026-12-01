@@ -4,6 +4,17 @@ import './MovieDetailsPanel.css'
 import { buildTmdbImagePath } from '../../services/tmdb'
 import { toast } from 'react-toastify'
 
+const stripHtml = (raw) => {
+  if (!raw || typeof raw !== 'string') return ''
+  const spaced = raw.replace(/<br\s*\/?>|<\/p>|<\/div>/gi, ' ')
+  try {
+    const doc = new DOMParser().parseFromString(spaced, 'text/html')
+    return (doc.body.textContent || '').replace(/\s+/g, ' ').trim()
+  } catch {
+    return spaced.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+  }
+}
+
 const MovieDetailsPanel = ({ open, onClose, movie, detail }) => {
   const navigate = useNavigate()
   
@@ -36,7 +47,7 @@ const MovieDetailsPanel = ({ open, onClose, movie, detail }) => {
   
   const backdrop = movie?._backdrop || buildTmdbImagePath(movie?._tmdb?.backdrop_path, 'w780') || ''
   const title = movie?.name || movie?.origin_name || movie?.title || detail?.movie?.name || ''
-  const desc = detail?.movie?.content || detail?.movie?.description || ''
+  const desc = stripHtml(detail?.movie?.content || detail?.movie?.description || '')
 
   const firstPlayable = (() => {
     const eps = detail?.episodes || []

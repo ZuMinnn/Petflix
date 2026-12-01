@@ -7,11 +7,14 @@ const CatalogMovieCard = ({
   tags = [],
   subtitle = null,
   onImageError,
+  preferBackdrop = false,
 }) => {
   const title = movie?.name || movie?.origin_name || 'Phim'
   const year = movie?.year || movie?._tmdb?.release_date?.split('-')[0] || ''
   const displaySub = subtitle ?? year
-  const posterSrc = movie?._poster || movie?._backdrop || ''
+  const posterSrc = preferBackdrop
+    ? movie?._backdrop || movie?._poster || ''
+    : movie?._poster || movie?._backdrop || ''
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' || e.key === ' ') {

@@ -81,6 +81,31 @@ export async function searchMovies({ keyword, page = 1, limit = 24, sort_field =
   return response.json();
 }
 
+export async function browseMovies({ page = 1, limit = 24, sort_field = 'modified.time', sort_type = 'desc', sort_lang, category, country, year } = {}) {
+  const params = new URLSearchParams();
+  params.set('page', String(page));
+  params.set('limit', String(limit));
+  if (sort_field) params.set('sort_field', sort_field);
+  if (sort_type) params.set('sort_type', sort_type);
+  if (sort_lang) params.set('sort_lang', sort_lang);
+  if (category) params.set('category', category);
+  if (country) params.set('country', country);
+  if (year) params.set('year', String(year));
+
+  const cacheKey = `browse_${params.toString()}`;
+  const cached = getCachedData(cacheKey);
+  if (cached) return cached;
+
+  const url = `${PHIMAPI_BASE}/v1/api/danh-sach/phim-moi-cap-nhat?${params.toString()}`;
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`PhimAPI browse failed: ${response.status}`);
+  }
+  const data = await response.json();
+  setCachedData(cacheKey, data);
+  return data;
+}
+
 // Fetch anime movies (viễn tưởng + nhật bản)
 export async function fetchAnimeMovies(page = 1, limit = 20) {
   const cacheKey = `anime_${page}_${limit}`;

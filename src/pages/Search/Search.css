@@ -1,19 +1,25 @@
-/* Page-specific styles for Search (shared catalog grid/cards live in src/styles/catalog.css) */
+/* Netflix Web Search Page */
 
 .search-page {
   background: var(--nf-bg);
 }
 
-.search-header {
-  margin-bottom: 20px;
+.search-container {
+  padding-top: 86px;
 }
 
 .search-controls-section {
-  margin-bottom: 28px;
+  margin-bottom: 24px;
+}
+
+.search-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .search-page-bar {
-  max-width: 720px;
+  max-width: 780px;
 }
 
 .nf-filter-btn {
@@ -67,6 +73,70 @@
   font-size: 0.72rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+/* Netflix "Explore titles related to:" pipe-separated rail */
+.nf-explore-rail {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 16px;
+}
+
+.nf-explore-label {
+  font-size: 0.88rem;
+  color: var(--nf-text-muted);
+  white-space: nowrap;
+}
+
+.nf-explore-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 0;
+}
+
+.nf-explore-link {
+  position: relative;
+  background: none;
+  border: none;
+  padding: 2px 12px;
+  color: var(--nf-text-secondary);
+  font-size: 0.88rem;
+  font-weight: 400;
+  cursor: pointer;
+  transition: color 140ms var(--ease-out);
+}
+
+.nf-explore-link:first-child {
+  padding-left: 0;
+}
+
+.nf-explore-link:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1px;
+  height: 12px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.nf-explore-link:hover,
+.nf-explore-link.active {
+  color: #ffffff;
+}
+
+.nf-explore-link.active {
+  font-weight: 700;
+}
+
+.nf-explore-link:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 
 /* Suggestions dropdown */
@@ -148,7 +218,7 @@
 .search-filters-panel.show {
   max-height: 460px;
   opacity: 1;
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 .filters-grid {
@@ -256,59 +326,77 @@
   color: var(--nf-text);
 }
 
-/* Initial idle state before entering a keyword */
-.search-idle-state {
-  padding: 36px 24px;
-  background: var(--nf-surface);
-  border: 1px solid var(--nf-border);
-  border-radius: 4px;
-  margin-bottom: 32px;
+/* Section heading & 16:9 Netflix Search Grid */
+.search-results-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
 }
 
-.search-idle-text {
-  color: var(--nf-text-secondary);
-  font-size: 0.96rem;
+.search-section-heading {
+  font-family: var(--font-sans);
+  font-size: clamp(1.1rem, 1.8vw, 1.35rem);
+  font-weight: 700;
+  color: #e5e5e5;
   margin: 0;
 }
 
-.search-recent-block {
-  margin-top: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.search-landscape-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 16px 8px;
+  margin-bottom: 44px;
 }
 
-.search-recent-label {
-  font-size: 0.82rem;
-  font-weight: 500;
-  color: var(--nf-text-muted);
+.search-landscape-grid .catalog-poster,
+.search-skeleton-landscape {
+  aspect-ratio: 16 / 9;
 }
 
-.search-recent-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.search-landscape-grid .catalog-card-scrim {
+  opacity: 1;
+  background: linear-gradient(
+    180deg,
+    rgba(20, 20, 20, 0) 34%,
+    rgba(16, 16, 16, 0.72) 72%,
+    rgba(14, 14, 14, 0.96) 100%
+  );
+  padding: 10px 12px;
 }
 
-.search-recent-chip {
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid var(--nf-border);
-  color: var(--nf-text-secondary);
-  padding: 6px 12px;
-  border-radius: 3px;
-  font-size: 0.86rem;
-  cursor: pointer;
-  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out), transform 100ms var(--ease-out);
+.search-landscape-grid .catalog-card-info h3 {
+  font-size: 0.9rem;
+  -webkit-line-clamp: 1;
+  margin-bottom: 2px;
 }
 
-.search-recent-chip:hover {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: var(--nf-border-strong);
-  color: var(--nf-text);
+.search-landscape-grid .catalog-card-sub {
+  font-size: 0.76rem;
+  margin-bottom: 0;
 }
 
-.search-recent-chip:active {
-  transform: scale(0.97);
+@media (hover: hover) and (pointer: fine) {
+  .search-landscape-grid .catalog-tags {
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    margin-top: 0;
+    transition: opacity 180ms var(--ease-out), max-height 180ms var(--ease-out), margin-top 180ms var(--ease-out);
+  }
+
+  .search-landscape-grid .catalog-card:hover .catalog-tags,
+  .search-landscape-grid .catalog-card:focus-within .catalog-tags {
+    max-height: 44px;
+    opacity: 1;
+    margin-top: 5px;
+  }
+
+  .search-landscape-grid .catalog-card:hover {
+    transform: translateY(-2px) scale(1.05);
+  }
 }
 
 @media (pointer: coarse) {
@@ -317,7 +405,16 @@
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 800px) {
+  .search-container {
+    padding-top: 76px;
+  }
+
+  .search-landscape-grid {
+    grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+    gap: 12px 8px;
+  }
+
   .filters-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 12px;
@@ -326,6 +423,19 @@
 }
 
 @media (max-width: 480px) {
+  .search-landscape-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 8px;
+  }
+
+  .search-landscape-grid .catalog-card-info h3 {
+    font-size: 0.8rem;
+  }
+
+  .search-landscape-grid .catalog-card-sub {
+    font-size: 0.7rem;
+  }
+
   .filters-grid {
     grid-template-columns: 1fr;
   }

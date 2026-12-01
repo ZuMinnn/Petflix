@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 348 100" fill="none" role="img" aria-label="Petflix">
+  <defs>
+    <linearGradient id="petflix-red" x1="0" y1="6" x2="0" y2="95" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff1a24" />
+      <stop offset="52%" stop-color="#e50914" />
+      <stop offset="100%" stop-color="#b80710" />
+    </linearGradient>
+    <clipPath id="cinema-arch">
+      <path d="M0 0 H348 V95 Q174 75 0 95 Z" />
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#cinema-arch)" fill="url(#petflix-red)">
+    <!-- P -->
+    <path d="M4 6 H28 C41.5 6 49.5 15 49.5 31 C49.5 47 41.5 56 28 56 H18.5 V96 H4 V6 Z M18.5 18.5 V43.5 H26.5 C32.5 43.5 35.5 39 35.5 31 C35.5 23 32.5 18.5 26.5 18.5 H18.5 Z" fill-rule="evenodd" />
+
+    <!-- E -->
+    <path d="M61 6 H101 V19 H75.5 V43 H94.5 V55.5 H75.5 V75 H101 V96 H61 V6 Z" />
+
+    <!-- T -->
+    <path d="M110 6 H156 V19 H140 V96 H126 V19 H110 V6 Z" />
+
+    <!-- F -->
+    <path d="M164 6 H204 V19 H178.5 V43 H197.5 V55.5 H178.5 V96 H164 V6 Z" />
+
+    <!-- L -->
+    <path d="M214 6 H228.5 V74.5 H253 V96 H214 V6 Z" />
+
+    <!-- I -->
+    <path d="M265 6 H279.5 V96 H265 V6 Z" />
+
+    <!-- X -->
+    <path d="M292 6 H308 L344 96 H328 L292 6 Z" />
+    <path d="M328 6 H344 L308 96 H292 L328 6 Z" />
+  </g>
+</svg>

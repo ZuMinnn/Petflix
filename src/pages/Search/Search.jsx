@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState, useRef, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
 import '../../styles/catalog.css'
 import './Search.css'
 import Navbar from '../../components/Navbar/Navbar'
@@ -8,7 +7,12 @@ import MovieDetailsPanel from '../../components/MovieDetailsPanel/MovieDetailsPa
 import CatalogSearchBar from '../../components/CatalogSearchBar/CatalogSearchBar'
 import CatalogMovieCard from '../../components/CatalogMovieCard/CatalogMovieCard'
 import CatalogPagination from '../../components/CatalogPagination/CatalogPagination'
-import { fetchMovieDetailBySlug, searchMovies as searchMoviesAPI, buildPhimApiImageUrl } from '../../services/phimapi'
+import {
+  fetchMovieDetailBySlug,
+  searchMovies as searchMoviesAPI,
+  browseMovies,
+  buildPhimApiImageUrl,
+} from '../../services/phimapi'
 
 // ── Static filter data ──────────────────────────────────────────────
 const CATEGORIES = [
@@ -88,8 +92,16 @@ const YEARS = [
   })),
 ]
 
+const QUICK_EXPLORE = [
+  { label: 'Hành Động', type: 'category', value: 'hanh-dong' },
+  { label: 'Kinh Dị', type: 'category', value: 'kinh-di' },
+  { label: 'Tình Cảm', type: 'category', value: 'tinh-cam' },
+  { label: 'Hàn Quốc', type: 'country', value: 'han-quoc' },
+  { label: 'Nhật Bản', type: 'country', value: 'nhat-ban' },
+  { label: 'Trung Quốc', type: 'country', value: 'trung-quoc' },
+]
+
 const Search = () => {
-  const navigate = useNavigate()
   const [keyword, setKeyword] = useState('')
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(0)
@@ -129,21 +141,14 @@ const Search = () => {
     return count
   }, [filters])
 
-  // ── Search via PhimAPI ────────────────────────────────────────
-  const performSearch = useCallback(async (searchKeyword, searchPage, searchFilters) => {
-    if (!searchKeyword || searchKeyword.trim().length < 1) {
-      setItems([])
-      setTotalPages(0)
-      setTotalItems(0)
-      return
-    }
-
+  // ── Search or Browse via PhimAPI ──────────────────────────────
+  const performQuery = useCallback(async (searchKeyword, searchPage, searchFilters) => {
+    const trimmed = searchKeyword.trim()
     try {
       setLoading(true)
       setError('')
 
-      const data = await searchMoviesAPI({
-        keyword: searchKeyword.trim(),
+      const commonParams = {
         page: searchPage,
         limit: 24,
         sort_field: searchFilters.sort_field,
@@ -152,10 +157,14 @@ const Search = () => {
         category: searchFilters.category || undefined,
         country: searchFilters.country || undefined,
         year: searchFilters.year || undefined,
-      })
+      }
+
+      const data = trimmed
+        ? await searchMoviesAPI({ keyword: trimmed, ...commonParams })
+        : await browseMovies(commonParams)
 
       const list = data?.data?.items || data?.items || []
-      const pagination = data?.data?.params?.pagination || {}
+      const pagination = data?.data?.params?.pagination || data?.pagination || {}
 
       const enriched = list.map((it) => ({
         ...it,
@@ -167,9 +176,9 @@ const Search = () => {
       setTotalPages(pagination.totalPages || 1)
       setTotalItems(pagination.totalItems || enriched.length)
 
-      if (searchKeyword.trim()) {
+      if (trimmed) {
         const currentHistory = JSON.parse(localStorage.getItem('searchHistory') || '[]')
-        const newHistory = [searchKeyword.trim(), ...currentHistory.filter(h => h !== searchKeyword.trim())].slice(0, 8)
+        const newHistory = [trimmed, ...currentHistory.filter((h) => h !== trimmed)].slice(0, 8)
         setSearchHistory(newHistory)
         localStorage.setItem('searchHistory', JSON.stringify(newHistory))
       }
@@ -187,21 +196,15 @@ const Search = () => {
     setSearchHistory(history.slice(0, 8))
   }, [])
 
-  // Debounced search
+  // Fetch on keyword / page / filters change (instant when browsing, debounced when typing)
   useEffect(() => {
-    if (!keyword.trim() || keyword.trim().length < 1) {
-      setItems([])
-      setTotalPages(0)
-      setTotalItems(0)
-      return
-    }
-
+    const delay = keyword.trim() ? 450 : 0
     const timeoutId = setTimeout(() => {
-      performSearch(keyword, page, filters)
-    }, 600)
+      performQuery(keyword, page, filters)
+    }, delay)
 
     return () => clearTimeout(timeoutId)
-  }, [keyword, page, filters, performSearch])
+  }, [keyword, page, filters, performQuery])
 
   // Handle movie card click
   const handleMovieClick = async (movie) => {
@@ -241,12 +244,24 @@ const Search = () => {
 
   const clearSearch = () => {
     setKeyword('')
-    setItems([])
     setPage(1)
-    setTotalPages(0)
-    setTotalItems(0)
     setShowSuggestions(false)
     searchInputRef.current?.focus()
+  }
+
+  const handleQuickExplore = (item) => {
+    if (item.type === 'history') {
+      setKeyword(item.value)
+      setPage(1)
+      return
+    }
+    setKeyword('')
+    setFilters((prev) => ({
+      ...prev,
+      category: item.type === 'category' ? item.value : '',
+      country: item.type === 'country' ? item.value : '',
+    }))
+    setPage(1)
   }
 
   const handleFilterChange = (filterType, value) => {
@@ -292,101 +307,128 @@ const Search = () => {
     </button>
   )
 
+  const sectionHeading = useMemo(() => {
+    if (keyword.trim()) {
+      return `Kết quả cho "${keyword.trim()}"`
+    }
+    if (activeFilterCount > 0) {
+      return 'Phim phù hợp với bộ lọc'
+    }
+    return 'Được tìm kiếm nhiều nhất'
+  }, [keyword, activeFilterCount])
+
   return (
     <div className='catalog-page search-page'>
       <Navbar />
 
-      <main className='catalog-container'>
-        <header className='catalog-header search-header'>
-          <div className='catalog-header-left'>
-            <button type='button' onClick={() => navigate('/')} className='catalog-breadcrumb'>
-              <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
-                <path d='m15 18-6-6 6-6' />
-              </svg>
-              <span>Trang chủ</span>
-            </button>
-            <div className='catalog-title-row'>
-              <h1 className='catalog-title'>Tìm kiếm</h1>
-              {keyword.trim() && !loading && totalItems > 0 && (
-                <span className='catalog-meta'>
-                  Trang {page} / {totalPages} • {totalItems.toLocaleString()} kết quả
-                </span>
+      <main className='catalog-container search-container'>
+        {/* Top Netflix Search Strip */}
+        <section className='search-controls-section' aria-label='Thanh tìm kiếm và bộ lọc'>
+          <div className='search-bar-row'>
+            <CatalogSearchBar
+              inputRef={searchInputRef}
+              value={keyword}
+              onChange={(e) => handleSearchChange(e.target.value)}
+              onClear={clearSearch}
+              onSubmit={() => {
+                setShowSuggestions(false)
+                performQuery(keyword, 1, filters)
+              }}
+              onFocus={() => {
+                if (keyword.trim() && suggestions.length > 0) setShowSuggestions(true)
+                else if (!keyword.trim() && searchHistory.length > 0) {
+                  setSuggestions(searchHistory)
+                  setShowSuggestions(true)
+                }
+              }}
+              onBlur={() => setTimeout(() => setShowSuggestions(false), 180)}
+              placeholder='Tên phim, diễn viên, thể loại...'
+              showSubmitButton={false}
+              ariaLabel='Tìm kiếm phim'
+              rightSlot={filterToggleButton}
+              className='search-page-bar'
+            >
+              {showSuggestions && suggestions.length > 0 && (
+                <div className='search-suggestions' role='listbox' aria-label='Gợi ý tìm kiếm'>
+                  {suggestions.map((suggestion, idx) => (
+                    <div
+                      key={idx}
+                      className='suggestion-item'
+                      onMouseDown={(e) => {
+                        e.preventDefault()
+                        handleSuggestionClick(suggestion)
+                      }}
+                    >
+                      <svg
+                        className='suggestion-icon'
+                        width='14'
+                        height='14'
+                        viewBox='0 0 24 24'
+                        fill='none'
+                        stroke='currentColor'
+                        strokeWidth='2'
+                        aria-hidden='true'
+                      >
+                        <circle cx='12' cy='12' r='9' />
+                        <polyline points='12 7 12 12 15 14' />
+                      </svg>
+                      <span className='suggestion-text'>{suggestion}</span>
+                      {!keyword.trim() && (
+                        <button
+                          type='button'
+                          className='suggestion-remove'
+                          aria-label={`Xóa ${suggestion} khỏi lịch sử`}
+                          onMouseDown={(e) => {
+                            e.preventDefault()
+                            e.stopPropagation()
+                            removeHistoryItem(suggestion, e)
+                          }}
+                        >
+                          <svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+                            <path d='M18 6 6 18M6 6l12 12' />
+                          </svg>
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
               )}
+            </CatalogSearchBar>
+          </div>
+
+          {/* Netflix "Explore titles related to:" pipe-separated rail */}
+          <div className='nf-explore-rail'>
+            <span className='nf-explore-label'>Khám phá liên quan đến:</span>
+            <div className='nf-explore-links'>
+              {searchHistory.slice(0, 4).map((term, idx) => (
+                <button
+                  key={`hist-${idx}`}
+                  type='button'
+                  className={`nf-explore-link ${keyword.trim() === term ? 'active' : ''}`}
+                  onClick={() => handleQuickExplore({ type: 'history', value: term })}
+                >
+                  {term}
+                </button>
+              ))}
+              {QUICK_EXPLORE.map((item) => {
+                const isActive =
+                  (item.type === 'category' && filters.category === item.value) ||
+                  (item.type === 'country' && filters.country === item.value)
+                return (
+                  <button
+                    key={`${item.type}-${item.value}`}
+                    type='button'
+                    className={`nf-explore-link ${isActive ? 'active' : ''}`}
+                    onClick={() => handleQuickExplore(item)}
+                  >
+                    {item.label}
+                  </button>
+                )
+              })}
             </div>
           </div>
-        </header>
 
-        <section className='search-controls-section'>
-          <CatalogSearchBar
-            inputRef={searchInputRef}
-            value={keyword}
-            onChange={(e) => handleSearchChange(e.target.value)}
-            onClear={clearSearch}
-            onSubmit={() => {
-              setShowSuggestions(false)
-              performSearch(keyword, 1, filters)
-            }}
-            onFocus={() => {
-              if (keyword.trim() && suggestions.length > 0) setShowSuggestions(true)
-              else if (!keyword.trim() && searchHistory.length > 0) {
-                setSuggestions(searchHistory)
-                setShowSuggestions(true)
-              }
-            }}
-            onBlur={() => setTimeout(() => setShowSuggestions(false), 180)}
-            placeholder='Tìm kiếm phim, diễn viên, đạo diễn...'
-            showSubmitButton={false}
-            ariaLabel='Tìm kiếm phim'
-            rightSlot={filterToggleButton}
-            className='search-page-bar'
-          >
-            {showSuggestions && suggestions.length > 0 && (
-              <div className='search-suggestions' role='listbox' aria-label='Gợi ý tìm kiếm'>
-                {suggestions.map((suggestion, idx) => (
-                  <div
-                    key={idx}
-                    className='suggestion-item'
-                    onMouseDown={(e) => {
-                      e.preventDefault()
-                      handleSuggestionClick(suggestion)
-                    }}
-                  >
-                    <svg
-                      className='suggestion-icon'
-                      width='14'
-                      height='14'
-                      viewBox='0 0 24 24'
-                      fill='none'
-                      stroke='currentColor'
-                      strokeWidth='2'
-                      aria-hidden='true'
-                    >
-                      <circle cx='12' cy='12' r='9' />
-                      <polyline points='12 7 12 12 15 14' />
-                    </svg>
-                    <span className='suggestion-text'>{suggestion}</span>
-                    {!keyword.trim() && (
-                      <button
-                        type='button'
-                        className='suggestion-remove'
-                        aria-label={`Xóa ${suggestion} khỏi lịch sử`}
-                        onMouseDown={(e) => {
-                          e.preventDefault()
-                          e.stopPropagation()
-                          removeHistoryItem(suggestion, e)
-                        }}
-                      >
-                        <svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
-                          <path d='M18 6 6 18M6 6l12 12' />
-                        </svg>
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </CatalogSearchBar>
-
+          {/* Collapsible Netflix Filters Bar */}
           <div className={`search-filters-panel ${showFilters ? 'show' : ''}`}>
             <div className='filters-grid'>
               <div className='filter-group'>
@@ -473,42 +515,28 @@ const Search = () => {
           </div>
         </section>
 
+        <div className='search-results-header'>
+          <h1 className='search-section-heading'>{sectionHeading}</h1>
+          {!loading && totalItems > 0 && (
+            <span className='catalog-meta'>
+              {totalItems.toLocaleString()} phim • Trang {page} / {totalPages}
+            </span>
+          )}
+        </div>
+
         {error && <div className='catalog-error'>{error}</div>}
 
         {loading ? (
           <div className='catalog-loading-state'>
-            <div className='catalog-grid'>
-              {Array.from({ length: 12 }).map((_, i) => (
-                <div key={`skeleton-${i}`} className='catalog-skeleton'></div>
+            <div className='search-landscape-grid'>
+              {Array.from({ length: 15 }).map((_, i) => (
+                <div key={`skeleton-${i}`} className='catalog-skeleton search-skeleton-landscape'></div>
               ))}
             </div>
           </div>
         ) : (
           <>
-            {!keyword.trim() && items.length === 0 && !error && (
-              <div className='search-idle-state'>
-                <p className='search-idle-text'>Nhập tên phim, diễn viên hoặc đạo diễn để tìm kiếm trong kho phim.</p>
-                {searchHistory.length > 0 && (
-                  <div className='search-recent-block'>
-                    <span className='search-recent-label'>Tìm kiếm gần đây</span>
-                    <div className='search-recent-chips'>
-                      {searchHistory.map((item, idx) => (
-                        <button
-                          key={idx}
-                          type='button'
-                          className='search-recent-chip'
-                          onClick={() => handleSuggestionClick(item)}
-                        >
-                          {item}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className='catalog-grid'>
+            <div className='search-landscape-grid'>
               {items.map((movie, idx) => {
                 const tags = []
                 if (movie?.quality) tags.push({ label: movie.quality, accent: true })
@@ -525,9 +553,10 @@ const Search = () => {
                     fallbackAlt='Phim'
                     subtitle={subtitle}
                     tags={tags}
+                    preferBackdrop
                     onImageError={(e) => {
-                      if (movie?._backdrop && e.target.src !== movie._backdrop) {
-                        e.target.src = movie._backdrop
+                      if (movie?._poster && e.target.src !== movie._poster) {
+                        e.target.src = movie._poster
                       }
                     }}
                   />
@@ -535,15 +564,26 @@ const Search = () => {
               })}
             </div>
 
-            {keyword.trim() && items.length === 0 && !error && (
+            {items.length === 0 && !error && (
               <div className='catalog-empty'>
-                <h3>Không tìm thấy kết quả cho "{keyword}"</h3>
-                <p>Thử thay đổi từ khóa hoặc điều chỉnh bộ lọc tìm kiếm.</p>
-                {activeFilterCount > 0 && (
+                <h3>
+                  {keyword.trim()
+                    ? `Không tìm thấy kết quả cho "${keyword}"`
+                    : 'Không tìm thấy phim phù hợp'}
+                </h3>
+                <p>Thử từ khóa khác hoặc điều chỉnh lại bộ lọc.</p>
+                {(activeFilterCount > 0 || keyword.trim()) && (
                   <div className='catalog-empty-actions'>
-                    <button type='button' className='catalog-btn-secondary' onClick={resetFilters}>
-                      Đặt lại bộ lọc
-                    </button>
+                    {keyword.trim() && (
+                      <button type='button' className='catalog-btn-primary' onClick={clearSearch}>
+                        Xóa từ khóa
+                      </button>
+                    )}
+                    {activeFilterCount > 0 && (
+                      <button type='button' className='catalog-btn-secondary' onClick={resetFilters}>
+                        Đặt lại bộ lọc
+                      </button>
+                    )}
                   </div>
                 )}
               </div>

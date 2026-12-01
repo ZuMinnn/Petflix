@@ -17,7 +17,15 @@
 
 }
 .navbar-left img {
-    width: 90px;
+    width: 106px;
+    height: auto;
+    display: block;
+    filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.55));
+    transition: transform 140ms var(--ease-out);
+}
+
+.navbar-left img:active {
+    transform: scale(0.97);
 }
 
 .navbar-left ul {
@@ -157,7 +165,11 @@
     }
 
     .navbar img {
-        height:  25px;
+        height: 25px;
+    }
+
+    .navbar-left img {
+        width: auto;
     }
 }
 @media (max-width: 500px) {

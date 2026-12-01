@@ -4,8 +4,9 @@
     padding: 20px 8%;
 }
 .login-logo {
-    width: 150px;
-
+    width: 165px;
+    height: auto;
+    display: block;
 }
 .login-form {
     width: 100%;
