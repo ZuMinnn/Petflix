@@ -1,93 +1,122 @@
-import React, { useState, useRef, useEffect } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import './HeroBanner.css'
-import kms_title from '../../assets/AcocBanner.png'
-import play_icon from '../../assets/play_icon.png'
-import play_info from '../../assets/info_icon.png'
-import kms from '../../assets/kms.png' // Fallback image
+import heroBannerImg from '../../assets/solo_leveling_banner.jpg'
+import heroLogoImg from '../../assets/solo_leveling_logo.png'
 import TitleCards from '../TitleCards/TitleCards'
+import MovieDetailsPanel from '../MovieDetailsPanel/MovieDetailsPanel'
+import { fetchMovieDetailBySlug } from '../../services/phimapi'
+import { toast } from 'react-toastify'
 
-const HeroBanner = ({ 
-  trailerUrl = null // Có thể truyền URL trailer từ bên ngoài
-}) => {
-  const [videoError, setVideoError] = useState(false)
+const FEATURED_ANIME = {
+  slug: 'thang-cap-mot-minh',
+  name: 'Thăng Cấp Một Mình',
+  origin_name: 'Solo Leveling',
+  year: 2024,
+  quality: 'FHD',
+  lang: 'Vietsub',
+  episode_current: '12/12 Tập',
+  ageRating: '16+',
+  description:
+    'Thợ săn hạng E yếu nhất thế giới Sung Jinwoo bất ngờ nhận được hệ thống bí ẩn cho phép anh thăng cấp vô hạn sau khi sống sót qua một hầm ngục tử thần.',
+  _backdrop: heroBannerImg,
+}
+
+const HeroBanner = () => {
+  const navigate = useNavigate()
   const [isPaused, setIsPaused] = useState(false)
-  const [isMuted, setIsMuted] = useState(true) // Mặc định bị mute
-  const [hasUserInteracted, setHasUserInteracted] = useState(false) // Track user interaction
-  const [showMuteHint, setShowMuteHint] = useState(true) // Hiển thị gợi ý mute
-  const videoRef = useRef(null)
+  const [isOpeningPlay, setIsOpeningPlay] = useState(false)
+  const [detailOpen, setDetailOpen] = useState(false)
+  const [detailData, setDetailData] = useState(null)
   const titleCardsRef = useRef(null)
-  const hasAttemptedPlay = useRef(false) // Prevent multiple play attempts
 
-  // Use public path instead of import to avoid bundling and enable browser caching
-  const finalTrailerUrl = trailerUrl || '/trailer2.mp4'
-
-  const handleVideoError = () => {
-    setVideoError(true)
+  const loadFeaturedDetail = async () => {
+    if (detailData) return detailData
+    const data = await fetchMovieDetailBySlug(FEATURED_ANIME.slug)
+    setDetailData(data)
+    return data
   }
 
-  const handleVideoLoad = () => {
-    if (videoRef.current) {
-      // Luôn bắt đầu với video bị mute
-      videoRef.current.muted = true
-      setIsMuted(true)
-    }
-  }
-
-  const toggleMute = async () => {
-    if (videoRef.current) {
-      const newMutedState = !isMuted
-      setIsMuted(newMutedState)
-      videoRef.current.muted = newMutedState
-      
-      // Đánh dấu user đã tương tác
-      setHasUserInteracted(true)
-      setShowMuteHint(false) // Ẩn gợi ý sau khi user tương tác
-      
-      // Nếu đang unmute và video đang pause, thử play
-      if (!newMutedState && videoRef.current.paused) {
-        try {
-          await videoRef.current.play()
-        } catch {
-          // Nếu không thể play với sound, giữ nguyên muted
-          setIsMuted(true)
-          videoRef.current.muted = true
+  const handlePlay = async () => {
+    if (isOpeningPlay) return
+    try {
+      setIsOpeningPlay(true)
+      const data = await loadFeaturedDetail()
+      const episodes = data?.episodes || []
+      let firstPlayable = null
+      for (const srv of episodes) {
+        const found = (srv?.server_data || []).find((ep) => ep?.link_embed || ep?.link_m3u8)
+        if (found) {
+          firstPlayable = found
+          break
         }
       }
+
+      if (!firstPlayable) {
+        toast.error('Hiện chưa tìm thấy nguồn phát cho phim này.')
+        return
+      }
+
+      navigate('/watch', {
+        state: {
+          title: `${FEATURED_ANIME.name} - ${firstPlayable?.name || firstPlayable?.slug || 'Tập 1'}`,
+          link_embed: firstPlayable.link_embed,
+          link_m3u8: firstPlayable.link_m3u8,
+          movieSlug: FEATURED_ANIME.slug,
+          episodeSlug: firstPlayable.slug || firstPlayable.name,
+          episodes,
+          returnPath: '/',
+        },
+      })
+    } catch (error) {
+      console.error('Failed to start featured playback:', error)
+      toast.error('Không thể tải nguồn phát lúc này. Vui lòng thử lại.')
+    } finally {
+      setIsOpeningPlay(false)
     }
   }
 
-  // Auto scroll cho TitleCards
+  const handleMoreInfo = async () => {
+    setDetailOpen(true)
+    try {
+      await loadFeaturedDetail()
+    } catch (error) {
+      console.error('Failed to load featured details:', error)
+    }
+  }
+
+  // Auto scroll for embedded TitleCards row
   useEffect(() => {
     let animationId
+    let resetTimeout
     let lastTime = 0
-    const scrollSpeed = 0.5 // pixels per frame
-    
+    const scrollSpeed = 0.5
+
     const autoScroll = (currentTime) => {
-      if (currentTime - lastTime >= 16) { // ~60fps
+      if (currentTime - lastTime >= 16) {
         if (!isPaused) {
           const container = document.querySelector('.hero-title-cards .card-list')
           if (container) {
             const { scrollLeft, scrollWidth, clientWidth } = container
-            
-            // Nếu đã scroll đến cuối, quay về đầu với delay
-            if (scrollLeft >= scrollWidth - clientWidth - 10) {
-              setTimeout(() => {
-                if (container) {
-                  container.scrollTo({
-                    left: 0,
-                    behavior: 'smooth'
-                  })
+            if (scrollWidth > clientWidth) {
+              if (scrollLeft >= scrollWidth - clientWidth - 10) {
+                if (!resetTimeout) {
+                  resetTimeout = setTimeout(() => {
+                    if (container) {
+                      container.scrollTo({ left: 0, behavior: 'smooth' })
+                    }
+                    resetTimeout = null
+                  }, 2000)
                 }
-              }, 2000) // Dừng 2 giây trước khi quay về đầu
-            } else {
-              // Scroll chậm và mượt
-              container.scrollLeft += scrollSpeed
+              } else {
+                container.scrollLeft += scrollSpeed
+              }
             }
           }
         }
         lastTime = currentTime
       }
-      
+
       if (!isPaused) {
         animationId = requestAnimationFrame(autoScroll)
       }
@@ -96,136 +125,99 @@ const HeroBanner = ({
     if (!isPaused) {
       animationId = requestAnimationFrame(autoScroll)
     }
-    
+
     return () => {
-      if (animationId) {
-        cancelAnimationFrame(animationId)
-      }
+      if (animationId) cancelAnimationFrame(animationId)
+      if (resetTimeout) clearTimeout(resetTimeout)
     }
   }, [isPaused])
 
-  // Auto play video once when component mounts (always muted)
-  useEffect(() => {
-    const playVideo = async () => {
-      if (videoRef.current && finalTrailerUrl && !hasAttemptedPlay.current) {
-        hasAttemptedPlay.current = true
-        try {
-          // Always play muted to comply with autoplay policy
-          videoRef.current.muted = true
-          setIsMuted(true)
-          await videoRef.current.play()
-        } catch {
-          // Autoplay failed, but video can still be played manually
-        }
-      }
-    }
-
-    // Small delay to ensure video is loaded
-    const timer = setTimeout(playVideo, 1000)
-    return () => clearTimeout(timer)
-  }, []) // Empty dependency array to run only once
-
-  // Ẩn gợi ý mute sau 5 giây
-  useEffect(() => {
-    const hintTimer = setTimeout(() => {
-      setShowMuteHint(false)
-    }, 5000)
-
-    return () => clearTimeout(hintTimer)
-  }, [])
-
-  // Pause khi hover vào section
-  const handleMouseEnter = () => {
-    setIsPaused(true)
-  }
-
-  const handleMouseLeave = () => {
-    setIsPaused(false)
-  }
-
   return (
-    <div className="hero-banner">
-      {!videoError && finalTrailerUrl ? (
-        <video
-          ref={videoRef}
-          className="hero-video"
-          loop
-          playsInline
-          muted
-          preload="metadata"
-          crossOrigin="anonymous"
-          onError={handleVideoError}
-          onLoadedData={handleVideoLoad}
-        >
-          <source src={finalTrailerUrl} type="video/mp4" />
-          Trình duyệt của bạn không hỗ trợ video.
-        </video>
-      ) : (
-        <img src={kms} alt="Hero Banner" className="hero-image" />
-      )}
-      
-      {/* Gradient overlay để text rõ hơn */}
-      <div className="hero-gradient"></div>
-      
-      {/* Volume control button */}
-      {!videoError && finalTrailerUrl && (
-        <div className="video-controls">
-          <div className="age-rating">13+</div>
-          <div className="volume-control-wrapper">
-            <button 
-              className={`volume-control ${isMuted ? 'muted' : 'unmuted'}`} 
-              onClick={toggleMute}
-              title={isMuted ? 'Bật tiếng' : 'Tắt tiếng'}
-              aria-label={isMuted ? 'Bật tiếng video' : 'Tắt tiếng video'}
-            >
-              {isMuted ? (
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>
+    <>
+      <section className='hero-banner' aria-label={`Phim nổi bật: ${FEATURED_ANIME.name}`}>
+        <div className='hero-media'>
+          <img
+            src={heroBannerImg}
+            alt={`${FEATURED_ANIME.name} (${FEATURED_ANIME.origin_name})`}
+            className='hero-image'
+            fetchPriority='high'
+          />
+          <div className='hero-scrim-horizontal' aria-hidden='true' />
+          <div className='hero-scrim-vertical' aria-hidden='true' />
+        </div>
+
+        {/* Netflix right-edge maturity rating bar */}
+        <div className='hero-maturity-badge' aria-label={`Giới hạn độ tuổi ${FEATURED_ANIME.ageRating}`}>
+          <span>{FEATURED_ANIME.ageRating}</span>
+        </div>
+
+        <div className='hero-content'>
+          <div className='hero-caption'>
+            <div className='hero-series-mark'>
+              <svg width='16' height='24' viewBox='0 0 16 24' fill='none' aria-hidden='true'>
+                <path d='M0 0h4.4v24H0V0z' fill='#b20710' />
+                <path
+                  d='M0 0h8.8c3.9 0 6.7 2.6 6.7 6.8 0 4.2-2.8 6.8-6.7 6.8H4.4V9.4h4.1c1.6 0 2.7-1.1 2.7-2.6 0-1.6-1.1-2.6-2.7-2.6H0V0z'
+                  fill='#e50914'
+                />
+              </svg>
+              <span>LOẠT PHIM ANIME</span>
+            </div>
+
+            <img
+              src={heroLogoImg}
+              alt={FEATURED_ANIME.name}
+              className='caption-img'
+            />
+
+            <p className='hero-synopsis'>{FEATURED_ANIME.description}</p>
+
+            <div className='hero-btns'>
+              <button
+                type='button'
+                className='btn btn-play'
+                onClick={handlePlay}
+                disabled={isOpeningPlay}
+              >
+                <svg width='20' height='20' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'>
+                  <path d='M6 4l15 8-15 8V4z' />
                 </svg>
-              ) : (
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+                <span>{isOpeningPlay ? 'Đang tải...' : 'Phát'}</span>
+              </button>
+
+              <button
+                type='button'
+                className='btn dark-btn'
+                onClick={handleMoreInfo}
+              >
+                <svg width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' aria-hidden='true'>
+                  <circle cx='12' cy='12' r='10' />
+                  <line x1='12' y1='16' x2='12' y2='12' />
+                  <line x1='12' y1='8' x2='12.01' y2='8' />
                 </svg>
-              )}
-            </button>
-            {/* Mute hint tooltip */}
-            {showMuteHint && !hasUserInteracted && (
-              <div className="mute-hint">
-                <div className="hint-arrow"></div>
-                <span>Nhấn để bật tiếng</span>
-              </div>
-            )}
+                <span>Thông tin khác</span>
+              </button>
+            </div>
+          </div>
+
+          <div
+            className='hero-title-cards'
+            onMouseEnter={() => setIsPaused(true)}
+            onMouseLeave={() => setIsPaused(false)}
+            ref={titleCardsRef}
+          >
+            <TitleCards title='Phổ biến trên Petflix' />
           </div>
         </div>
-      )}
-      
-      {/* Caption content */}
-      <div className="hero-caption">
-        <img src={kms_title} alt="Movie Title" className="caption-img" />
-        <p>Two children who got swapped at birth grow up to become engaged to each other. 
-          It's an arrangement neither of them like, at first.</p>
-        <div className="hero-btns">
-          <button className='btn'>
-            <img src={play_icon} alt="" />
-            Play
-          </button>
-          <button className='btn dark-btn'>
-            <img src={play_info} alt="" />
-            More Info
-          </button>
-        </div>
-        
-        {/* TitleCards nằm trong banner như P-Series */}
-        <div 
-          className="hero-title-cards"
-          onMouseEnter={handleMouseEnter}
-          onMouseLeave={handleMouseLeave}
-          ref={titleCardsRef}
-        >
-          <TitleCards />
-        </div>
-      </div>
-    </div>
+      </section>
+
+      <MovieDetailsPanel
+        open={detailOpen}
+        onClose={() => setDetailOpen(false)}
+        movie={FEATURED_ANIME}
+        detail={detailData}
+      />
+    </>
   )
 }
 

@@ -191,7 +191,7 @@ const MoviePoster = ({ movieSlug, title, index = 0 }) => {
     <div className='history-poster'>
       <img 
         src={posterUrl} 
-        alt={title || 'Movie poster'} 
+        alt={title || 'Áp phích phim'} 
         className='history-poster-image'
         onError={handleImageError}
         loading="lazy"
@@ -388,7 +388,7 @@ const WatchHistory = () => {
     // but just in case, we can format the episodeSlug to display nicely.
     if (!item.episodeSlug) return '';
     if (item.episodeSlug.toLowerCase() === 'full' || item.episodeSlug.toLowerCase() === 'full-movie') {
-       return 'Full';
+       return 'Trọn bộ';
     }
     
     // Convert 'tap-5' or 'episode-5' to 'Tập 5'

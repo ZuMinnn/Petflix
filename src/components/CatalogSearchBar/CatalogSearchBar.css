@@ -1,0 +1,140 @@
+.nf-search-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.nf-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 5px 4px 14px;
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 4px;
+  transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+}
+
+.nf-search-bar:hover {
+  border-color: rgba(255, 255, 255, 0.42);
+}
+
+.nf-search-bar:focus-within {
+  background: #000000;
+  border-color: rgba(255, 255, 255, 0.88);
+}
+
+.nf-search-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #a3a3a3;
+  flex-shrink: 0;
+  transition: color 150ms var(--ease-out);
+}
+
+.nf-search-bar:focus-within .nf-search-icon {
+  color: #ffffff;
+}
+
+.nf-search-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 400;
+  line-height: 1.4;
+  padding: 8px 0;
+  outline: none;
+}
+
+.nf-search-input::placeholder {
+  color: #8c8c8c;
+}
+
+/* Hide browser native search cancel icon so only our crisp SVG button shows */
+.nf-search-input::-webkit-search-cancel-button,
+.nf-search-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.nf-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 3px;
+  border: none;
+  background: transparent;
+  color: #a3a3a3;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 140ms var(--ease-out), background-color 140ms var(--ease-out), transform 100ms var(--ease-out);
+}
+
+.nf-search-clear:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.nf-search-clear:active {
+  transform: scale(0.92);
+}
+
+.nf-search-clear:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 1px;
+}
+
+.nf-search-submit {
+  height: 34px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 3px;
+  background: var(--nf-red);
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 150ms var(--ease-out), transform 100ms var(--ease-out);
+}
+
+.nf-search-submit:hover {
+  background: var(--nf-red-hover);
+}
+
+.nf-search-submit:active {
+  transform: scale(0.97);
+}
+
+.nf-search-submit:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* Prevent iOS Safari zoom on coarse touch pointers */
+@media (pointer: coarse) {
+  .nf-search-input {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .nf-search-bar {
+    padding: 4px 4px 4px 12px;
+    gap: 6px;
+  }
+
+  .nf-search-submit {
+    padding: 0 12px;
+    font-size: 0.84rem;
+  }
+}

@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
+import '../../styles/catalog.css'
 import './SimpleMovies.css'
 import Navbar from '../../components/Navbar/Navbar'
 import Footer from '../../components/Footer/Footer'
 import MovieDetailsPanel from '../../components/MovieDetailsPanel/MovieDetailsPanel'
+import CatalogMovieCard from '../../components/CatalogMovieCard/CatalogMovieCard'
+import CatalogPagination from '../../components/CatalogPagination/CatalogPagination'
 import { fetchLatestMoviesV3, fetchMovieDetailBySlug, searchMovies, buildPhimApiImageUrl } from '../../services/phimapi'
 import { fetchTmdbById, buildTmdbImagePath } from '../../services/tmdb'
 
@@ -29,12 +32,11 @@ const SimpleMovies = () => {
   const [, setDetailLoading] = useState(false)
   
   // Search states
-  const [searchKeyword, setSearchKeyword] = useState(keyword)
   const [allSearchResults, setAllSearchResults] = useState([]) // Store all search results
   const [isSearchMode, setIsSearchMode] = useState(!!keyword)
   
   // Page title
-  const pageTitle = keyword ? `Tìm kiếm: "${keyword}"` : 'Tất cả phim'
+  const pageTitle = keyword ? `Kết quả cho "${keyword}"` : 'Tất cả phim'
   
   // Advanced search with multiple strategies
   const searchMultiplePages = async (searchKeyword, maxPages = 30) => {
@@ -339,9 +341,8 @@ const SimpleMovies = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, keyword])
   
-  // Update search keyword state when URL changes
+  // Update search mode state when URL changes
   useEffect(() => {
-    setSearchKeyword(keyword)
     setIsSearchMode(!!keyword)
     // Clear search results if keyword changes
     if (!keyword) {
@@ -360,33 +361,8 @@ const SimpleMovies = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
   
-  // Handle search
-  const handleSearch = () => {
-    if (searchKeyword.trim() === keyword) return
-    
-    const params = { page: '1' }
-    if (searchKeyword.trim()) {
-      params.keyword = searchKeyword.trim()
-    }
-    
-    setSearchParams(params)
-  }
-  
-  // Handle search input change
-  const handleSearchInputChange = (e) => {
-    setSearchKeyword(e.target.value)
-  }
-  
-  // Handle search on Enter key
-  const handleSearchKeyPress = (e) => {
-    if (e.key === 'Enter') {
-      handleSearch()
-    }
-  }
-  
   // Clear search
   const clearSearch = () => {
-    setSearchKeyword('')
     setSearchParams({ page: '1' })
   }
 
@@ -395,9 +371,9 @@ const SimpleMovies = () => {
     setSelectedMovie(movie)
     setMovieDetail(null)
     setShowDetails(true)
-    
+
     if (!movie?.slug) return
-    
+
     try {
       setDetailLoading(true)
       const detail = await fetchMovieDetailBySlug(movie.slug)
@@ -409,190 +385,111 @@ const SimpleMovies = () => {
     }
   }
 
-  // Generate page numbers for pagination
-  const getPageNumbers = () => {
-    const delta = 2 // Show 2 pages before and after current
-    const range = []
-    const rangeWithDots = []
-
-    for (let i = Math.max(2, page - delta); i <= Math.min(totalPages - 1, page + delta); i++) {
-      range.push(i)
-    }
-
-    if (page - delta > 2) {
-      rangeWithDots.push(1, '...')
-    } else {
-      rangeWithDots.push(1)
-    }
-
-    rangeWithDots.push(...range)
-
-    if (page + delta < totalPages - 1) {
-      rangeWithDots.push('...', totalPages)
-    } else if (totalPages > 1) {
-      rangeWithDots.push(totalPages)
-    }
-
-    return rangeWithDots
-  }
-
   return (
-    <div className='simple-movies-page'>
+    <div className='catalog-page simple-movies-page'>
       <Navbar />
-      
-      <div className='simple-movies-container'>
-        {/* Header */}
-        <div className='movies-header'>
-          <button onClick={() => navigate('/')} className='back-btn'>
-            ← Trang chủ
-          </button>
-          <h1>{pageTitle}</h1>
-          <p>Trang {page} / {totalPages} • {totalItems.toLocaleString()} phim</p>
-        </div>
 
-        {/* Search Bar */}
-        <div className='search-bar-container'>
-          <div className='search-bar'>
-            <input 
-              type='text'
-              placeholder='Tìm kiếm phim theo tên, diễn viên, đạo diễn...' 
-              value={searchKeyword} 
-              onChange={handleSearchInputChange}
-              onKeyPress={handleSearchKeyPress}
-              className='search-input'
-            />
-            {searchKeyword && (
-              <button className='search-clear' onClick={clearSearch}>
-                ✕
-              </button>
-            )}
-            <button className='search-btn' onClick={handleSearch}>
-               Tìm kiếm
+      <main className='catalog-container'>
+        <header className='catalog-header'>
+          <div className='catalog-header-left'>
+            <button type='button' onClick={() => navigate('/')} className='catalog-breadcrumb'>
+              <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+                <path d='m15 18-6-6 6-6' />
+              </svg>
+              <span>Trang chủ</span>
+            </button>
+            <div className='catalog-title-row'>
+              <h1 className='catalog-title'>{pageTitle}</h1>
+              <span className='catalog-meta'>
+                Trang {page} / {totalPages} • {totalItems.toLocaleString()} phim
+              </span>
+            </div>
+          </div>
+        </header>
+
+        {keyword && (
+          <div className='catalog-search-active-bar'>
+            <span>
+              Đang hiển thị kết quả cho <strong>"{keyword}"</strong>
+            </span>
+            <button type='button' className='catalog-reset-btn' onClick={clearSearch}>
+              Xem tất cả phim
             </button>
           </div>
-          
-          {keyword && (
-            <div className='search-info'>
-              <span>Kết quả tìm kiếm cho: "<strong>{keyword}</strong>"</span>
-              <button className='clear-search-link' onClick={clearSearch}>
-                Xem tất cả phim
-              </button>
-            </div>
-          )}
-        </div>
+        )}
 
-        {/* Error Message */}
-        {error && <div className='error-message'>{error}</div>}
+        {error && <div className='catalog-error'>{error}</div>}
 
-        {/* Loading State */}
         {loading ? (
-          <div className='loading-container'>
+          <div className='catalog-loading-state'>
             {isSearchMode && keyword ? (
-              <div className='search-loading'>
-                <div className='loading-spinner'></div>
-                <p>Đang tìm kiếm "{keyword}"  toàn bộ ..</p>
-                <p className='loading-subtitle'>Đang Tìm kiếm...</p>
-                <div className='search-strategies'>
-                  <div>✓ Tìm kiếm trực tiếp</div>
-                  <div>✓ Tìm từng từ riêng lẻ</div>
-                  <div>✓ Tìm từ đồng nghĩa</div>
-                  <div>✓ Tìm trong phim mới nhất</div>
-                </div>
+              <div className='catalog-search-loading'>
+                <div className='catalog-spinner'></div>
+                <p className='catalog-search-loading-title'>Đang tìm kiếm "{keyword}"...</p>
+                <p className='catalog-search-loading-sub'>Đang quét danh mục phim và các từ khóa liên quan</p>
               </div>
             ) : (
-              <div className='loading-grid'>
-                {Array.from({length: 20}).map((_, i) => (
-                  <div key={i} className='movie-card-skeleton'></div>
+              <div className='catalog-grid'>
+                {Array.from({ length: 20 }).map((_, i) => (
+                  <div key={i} className='catalog-skeleton'></div>
                 ))}
               </div>
             )}
           </div>
         ) : (
           <>
-            {/* Movies Grid */}
-            <div className='movies-grid'>
-              {movies.map((movie, index) => (
-                <div 
-                  key={movie.slug ? `movie-${movie.slug}` : `movie-index-${index}`} 
-                  className='movie-card'
-                  onClick={() => handleMovieClick(movie)}
-                >
-                  <div className='movie-poster'>
-                    <img 
-                      src={movie?._poster || movie?._backdrop || ''} 
-                      alt={movie?.name || movie?.origin_name || 'movie'} 
-                      loading='lazy'
-                    />
-                    <div className='movie-overlay'>
-                      <div className='movie-info'>
-                        <h3>{movie?.name || movie?.origin_name}</h3>
-                        <p>{movie?.year || movie?._tmdb?.release_date?.split('-')[0]}</p>
-                        {movie?.quality && <span className='quality'>{movie.quality}</span>}
-                      </div>
-                      <button className='play-btn'>▶</button>
-                    </div>
-                  </div>
-                </div>
-              ))}
+            <div className='catalog-grid'>
+              {movies.map((movie, index) => {
+                const tags = []
+                if (movie?.quality) tags.push({ label: movie.quality, accent: true })
+                if (movie?.lang) tags.push({ label: movie.lang })
+
+                return (
+                  <CatalogMovieCard
+                    key={movie.slug ? `movie-${movie.slug}` : `movie-index-${index}`}
+                    movie={movie}
+                    onClick={handleMovieClick}
+                    fallbackAlt='Phim'
+                    tags={tags}
+                  />
+                )
+              })}
             </div>
 
-            {/* No Results */}
             {movies.length === 0 && !loading && (
-              <div className='no-results'>
-                <p>Không tìm thấy phim nào trong trang này</p>
-                <p>Trang: {page}</p>
-                <button onClick={() => loadMovies(page, keyword)}>Thử lại</button>
+              <div className='catalog-empty'>
+                <h3>Không tìm thấy phim nào</h3>
+                <p>
+                  Trang {page} / {totalPages} • Tổng {totalItems.toLocaleString()} phim
+                </p>
+                <div className='catalog-empty-actions'>
+                  <button type='button' className='catalog-btn-primary' onClick={() => loadMovies(page, keyword)}>
+                    Thử lại
+                  </button>
+                  {keyword && (
+                    <button type='button' className='catalog-btn-secondary' onClick={clearSearch}>
+                      Xem tất cả phim
+                    </button>
+                  )}
+                  <button type='button' className='catalog-btn-secondary' onClick={() => navigate('/')}>
+                    Về trang chủ
+                  </button>
+                </div>
               </div>
             )}
 
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <div className='pagination'>
-                <button 
-                  disabled={page <= 1} 
-                  onClick={() => handlePageChange(page - 1)}
-                  className='pagination-btn'
-                >
-                  ← Trang trước
-                </button>
-                
-                <div className='page-numbers'>
-                  {getPageNumbers().map((pageNum, index) => (
-                    pageNum === '...' ? (
-                      <span key={`dots-${index}`} className='dots'>...</span>
-                    ) : (
-                      <button
-                        key={`page-${pageNum}`}
-                        className={`page-btn ${pageNum === page ? 'active' : ''}`}
-                        onClick={() => handlePageChange(pageNum)}
-                      >
-                        {pageNum}
-                      </button>
-                    )
-                  ))}
-                </div>
-                
-                <button 
-                  disabled={page >= totalPages} 
-                  onClick={() => handlePageChange(page + 1)}
-                  className='pagination-btn'
-                >
-                  Trang sau →
-                </button>
-              </div>
-            )}
+            <CatalogPagination page={page} totalPages={totalPages} onPageChange={handlePageChange} />
           </>
         )}
-      </div>
-      
+      </main>
+
       <Footer />
-      
-      {/* Movie Details Panel */}
-      <MovieDetailsPanel 
-        open={showDetails} 
-        onClose={() => setShowDetails(false)} 
-        movie={selectedMovie} 
-        detail={movieDetail} 
+
+      <MovieDetailsPanel
+        open={showDetails}
+        onClose={() => setShowDetails(false)}
+        movie={selectedMovie}
+        detail={movieDetail}
       />
     </div>
   )

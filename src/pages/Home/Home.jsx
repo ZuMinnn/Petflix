@@ -20,10 +20,10 @@ const Home = () => {
         </div> */}
 
       <div className="more-cards">
-        <TitleCards title={"Phim Lẻ "} category={"phim-le"}/>
-        <TitleCards title={"Phim Bộ "} category={"phim-bo"}/>
-        <TitleCards title={"Anime "} category={"anime"}/>
-        <TitleCards title={"TV Shows"} category={"tv-shows"}/>
+        <TitleCards title={"Phim Lẻ"} category={"phim-le"}/>
+        <TitleCards title={"Phim Bộ"} category={"phim-bo"}/>
+        <TitleCards title={"Anime"} category={"anime"}/>
+        <TitleCards title={"Chương trình truyền hình"} category={"tv-shows"}/>
         <TitleCards title={"Phim Thập cẩm"} category={"hoat-hinh"}/>
         {/* <TitleCards title={"Phim Được Đề Xuất"} category={"top_rated"}/> */}
       </div>

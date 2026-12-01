@@ -27,7 +27,7 @@
 }
 .navbar-left ul li {
     cursor: pointer;
-
+    white-space: nowrap;
 }
 .navbar-right {
     display: flex;

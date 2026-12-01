@@ -180,7 +180,7 @@ const TitleCards = ({title,category}) => {
   return (
     <div className='title-cards'>
       <h2 onClick={handleTitleClick} style={{cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px'}}>
-        {title?title:"Popular on Petflix"} 
+        {title ? title : "Phổ biến trên Petflix"} 
         <span style={{fontSize: '0.8em', opacity: 0.7}}>→</span>
       </h2>
       <div className="cards-container">
@@ -203,7 +203,7 @@ const TitleCards = ({title,category}) => {
                 className="card" 
                 key={index}
               >
-                <img src={card?._backdrop || card?._poster || ''} alt={card?.name || card?.origin_name || 'movie'} />
+                <img src={card?._backdrop || card?._poster || ''} alt={card?.name || card?.origin_name || 'Phim'} />
                 <div className="card-overlay">
                   <div className="card-title">
                     {card?.name || card?.origin_name || card?._tmdb?.title || card?._tmdb?.name || 'Phim'}

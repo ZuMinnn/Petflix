@@ -311,7 +311,7 @@ const Player = () => {
         const payload = {
           currentTime: 0,
           duration: 0,
-          title: title || 'Unknown Movie',
+          title: title || 'Phim chưa rõ tên',
           hasEmbed: true
         };
         
@@ -335,7 +335,7 @@ const Player = () => {
         const payload = {
           currentTime: Math.floor(videoEl.currentTime || 0),
           duration: Math.floor(videoEl.duration || 0),
-          title: title || 'Unknown Movie',
+          title: title || 'Phim chưa rõ tên',
         };
         
         // Save to Firebase instead of localStorage
@@ -433,7 +433,7 @@ const Player = () => {
   return (
       <div className="player-loading">
         <div className="loading-spinner"></div>
-        <p>Loading...</p>
+        <p>Đang tải...</p>
     </div>
     );
   }
@@ -488,12 +488,12 @@ const Player = () => {
           
           {/* Movie Details Button */}
           <button className="movie-details-btn" onClick={openMovieDetails}>
-            Detail
+            Chi tiết
           </button>
 
           {/* Home Button */}
           <button className="home-btn" onClick={() => navigate('/')}>
-            Home
+            Trang chủ
           </button>
 
           {/* Source Controls */}
@@ -504,7 +504,7 @@ const Player = () => {
                   className={`source-toggle ${forceHLS ? 'active' : ''}`} 
                   onClick={toggleSource}
                 >
-                  {forceHLS ? 'Embed' : 'HLS'}
+                  {forceHLS ? 'Nguồn nhúng' : 'Luồng HLS'}
                 </button>
               )}
           </div>
@@ -563,7 +563,7 @@ const Player = () => {
         ) : location.state?.link_embed ? (
           <SafeIframe
             src={location.state?.link_embed}
-            title={title || 'Movie Player'}
+            title={title || 'Trình phát phim'}
             onError={() => {
               console.warn('Embed iframe failed, falling back to HLS if available')
               if (location.state?.link_m3u8) {

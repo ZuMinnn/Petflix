@@ -1,8 +1,13 @@
 import React, { useEffect, useMemo, useState, useRef, useCallback } from 'react'
+import { useNavigate } from 'react-router-dom'
+import '../../styles/catalog.css'
 import './Search.css'
 import Navbar from '../../components/Navbar/Navbar'
 import Footer from '../../components/Footer/Footer'
 import MovieDetailsPanel from '../../components/MovieDetailsPanel/MovieDetailsPanel'
+import CatalogSearchBar from '../../components/CatalogSearchBar/CatalogSearchBar'
+import CatalogMovieCard from '../../components/CatalogMovieCard/CatalogMovieCard'
+import CatalogPagination from '../../components/CatalogPagination/CatalogPagination'
 import { fetchMovieDetailBySlug, searchMovies as searchMoviesAPI, buildPhimApiImageUrl } from '../../services/phimapi'
 
 // ── Static filter data ──────────────────────────────────────────────
@@ -84,6 +89,7 @@ const YEARS = [
 ]
 
 const Search = () => {
+  const navigate = useNavigate()
   const [keyword, setKeyword] = useState('')
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(0)
@@ -263,287 +269,293 @@ const Search = () => {
     localStorage.setItem('searchHistory', JSON.stringify(newHistory))
   }
 
-  // Pagination helpers
-  const getPageNumbers = () => {
-    const delta = 2
-    const range = []
-    const rangeWithDots = []
-
-    for (let i = Math.max(2, page - delta); i <= Math.min(totalPages - 1, page + delta); i++) {
-      range.push(i)
-    }
-    if (page - delta > 2) {
-      rangeWithDots.push(1, '...')
-    } else {
-      rangeWithDots.push(1)
-    }
-    rangeWithDots.push(...range)
-    if (page + delta < totalPages - 1) {
-      rangeWithDots.push('...', totalPages)
-    } else if (totalPages > 1) {
-      rangeWithDots.push(totalPages)
-    }
-    return rangeWithDots
-  }
-
   const handlePageChange = (newPage) => {
     if (newPage < 1 || newPage > totalPages) return
     setPage(newPage)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  const filterToggleButton = (
+    <button
+      type='button'
+      className={`nf-filter-btn ${showFilters ? 'active' : ''}`}
+      onClick={() => setShowFilters(!showFilters)}
+      aria-expanded={showFilters}
+    >
+      <svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+        <line x1='4' y1='6' x2='20' y2='6' />
+        <line x1='7' y1='12' x2='17' y2='12' />
+        <line x1='10' y1='18' x2='14' y2='18' />
+      </svg>
+      <span>Bộ lọc</span>
+      {activeFilterCount > 0 && <span className='nf-filter-badge'>{activeFilterCount}</span>}
+    </button>
+  )
+
   return (
-    <div className='search-page'>
+    <div className='catalog-page search-page'>
       <Navbar />
 
-      <div className='search-list-container'>
-        {/* Header */}
-        <div className='movies-header'>
-          <h1>Tìm kiếm</h1>
-          {keyword.trim() && !loading && totalItems > 0 && (
-            <p>Trang {page} / {totalPages} • {totalItems.toLocaleString()} kết quả</p>
-          )}
-        </div>
-
-        {/* Search Bar — same structure as AnimeList */}
-        <div className='search-bar-container'>
-          <div className='search-bar'>
-            <input
-              ref={searchInputRef}
-              type='text'
-              placeholder='Tìm kiếm phim, diễn viên, đạo diễn...'
-              value={keyword}
-              onChange={(e) => handleSearchChange(e.target.value)}
-              onFocus={() => {
-                if (keyword.trim() && suggestions.length > 0) setShowSuggestions(true)
-                else if (!keyword.trim() && searchHistory.length > 0) {
-                  setSuggestions(searchHistory)
-                  setShowSuggestions(true)
-                }
-              }}
-              onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
-              className='search-input'
-            />
-            {keyword && (
-              <button className='search-clear' onClick={clearSearch}>✕</button>
-            )}
-            <button
-              className={`filter-btn ${showFilters ? 'active' : ''}`}
-              onClick={() => setShowFilters(!showFilters)}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <line x1="4" y1="6" x2="20" y2="6" />
-                <line x1="6" y1="12" x2="18" y2="12" />
-                <line x1="8" y1="18" x2="16" y2="18" />
+      <main className='catalog-container'>
+        <header className='catalog-header search-header'>
+          <div className='catalog-header-left'>
+            <button type='button' onClick={() => navigate('/')} className='catalog-breadcrumb'>
+              <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+                <path d='m15 18-6-6 6-6' />
               </svg>
-              Bộ lọc
-              {activeFilterCount > 0 && (
-                <span className="filter-badge">{activeFilterCount}</span>
-              )}
+              <span>Trang chủ</span>
             </button>
-          </div>
-
-          {/* Suggestions */}
-          {showSuggestions && suggestions.length > 0 && (
-            <div className='search-suggestions'>
-              {suggestions.map((suggestion, idx) => (
-                <div
-                  key={idx}
-                  className='suggestion-item'
-                  onClick={() => handleSuggestionClick(suggestion)}
-                >
-                  <span className="suggestion-text">{suggestion}</span>
-                  {!keyword.trim() && (
-                    <button className="suggestion-remove" onClick={(e) => removeHistoryItem(suggestion, e)}>✕</button>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Filters Panel */}
-        <div className={`search-filters-panel ${showFilters ? 'show' : ''}`}>
-          <div className="filters-grid">
-            <div className="filter-group">
-              <label>Thể loại</label>
-              <select value={filters.category} onChange={(e) => handleFilterChange('category', e.target.value)}>
-                {CATEGORIES.map(cat => (
-                  <option key={cat.slug} value={cat.slug}>{cat.name}</option>
-                ))}
-              </select>
-            </div>
-            <div className="filter-group">
-              <label>Quốc gia</label>
-              <select value={filters.country} onChange={(e) => handleFilterChange('country', e.target.value)}>
-                {COUNTRIES.map(c => (
-                  <option key={c.slug} value={c.slug}>{c.name}</option>
-                ))}
-              </select>
-            </div>
-            <div className="filter-group">
-              <label>Năm</label>
-              <select value={filters.year} onChange={(e) => handleFilterChange('year', e.target.value)}>
-                {YEARS.map(y => (
-                  <option key={y.value} value={y.value}>{y.label}</option>
-                ))}
-              </select>
-            </div>
-            <div className="filter-group">
-              <label>Ngôn ngữ</label>
-              <select value={filters.sort_lang} onChange={(e) => handleFilterChange('sort_lang', e.target.value)}>
-                {SORT_LANGS.map(lang => (
-                  <option key={lang.slug} value={lang.slug}>{lang.name}</option>
-                ))}
-              </select>
-            </div>
-            <div className="filter-group">
-              <label>Sắp xếp theo</label>
-              <select value={filters.sort_field} onChange={(e) => handleFilterChange('sort_field', e.target.value)}>
-                {SORT_FIELDS.map(sf => (
-                  <option key={sf.value} value={sf.value}>{sf.label}</option>
-                ))}
-              </select>
-            </div>
-            <div className="filter-group">
-              <label>Thứ tự</label>
-              <select value={filters.sort_type} onChange={(e) => handleFilterChange('sort_type', e.target.value)}>
-                {SORT_TYPES.map(st => (
-                  <option key={st.value} value={st.value}>{st.label}</option>
-                ))}
-              </select>
+            <div className='catalog-title-row'>
+              <h1 className='catalog-title'>Tìm kiếm</h1>
+              {keyword.trim() && !loading && totalItems > 0 && (
+                <span className='catalog-meta'>
+                  Trang {page} / {totalPages} • {totalItems.toLocaleString()} kết quả
+                </span>
+              )}
             </div>
           </div>
+        </header>
 
-          {/* Active filter tags */}
-          {activeFilterCount > 0 && (
-            <div className="active-filters">
-              {filters.category && (
-                <span className="filter-tag">
-                  {CATEGORIES.find(c => c.slug === filters.category)?.name}
-                  <button onClick={() => handleFilterChange('category', '')}>✕</button>
-                </span>
-              )}
-              {filters.country && (
-                <span className="filter-tag">
-                  {COUNTRIES.find(c => c.slug === filters.country)?.name}
-                  <button onClick={() => handleFilterChange('country', '')}>✕</button>
-                </span>
-              )}
-              {filters.year && (
-                <span className="filter-tag">
-                  Năm {filters.year}
-                  <button onClick={() => handleFilterChange('year', '')}>✕</button>
-                </span>
-              )}
-              {filters.sort_lang && (
-                <span className="filter-tag">
-                  {SORT_LANGS.find(l => l.slug === filters.sort_lang)?.name}
-                  <button onClick={() => handleFilterChange('sort_lang', '')}>✕</button>
-                </span>
-              )}
-              <button className="filter-reset-link" onClick={resetFilters}>Xóa tất cả</button>
+        <section className='search-controls-section'>
+          <CatalogSearchBar
+            inputRef={searchInputRef}
+            value={keyword}
+            onChange={(e) => handleSearchChange(e.target.value)}
+            onClear={clearSearch}
+            onSubmit={() => {
+              setShowSuggestions(false)
+              performSearch(keyword, 1, filters)
+            }}
+            onFocus={() => {
+              if (keyword.trim() && suggestions.length > 0) setShowSuggestions(true)
+              else if (!keyword.trim() && searchHistory.length > 0) {
+                setSuggestions(searchHistory)
+                setShowSuggestions(true)
+              }
+            }}
+            onBlur={() => setTimeout(() => setShowSuggestions(false), 180)}
+            placeholder='Tìm kiếm phim, diễn viên, đạo diễn...'
+            showSubmitButton={false}
+            ariaLabel='Tìm kiếm phim'
+            rightSlot={filterToggleButton}
+            className='search-page-bar'
+          >
+            {showSuggestions && suggestions.length > 0 && (
+              <div className='search-suggestions' role='listbox' aria-label='Gợi ý tìm kiếm'>
+                {suggestions.map((suggestion, idx) => (
+                  <div
+                    key={idx}
+                    className='suggestion-item'
+                    onMouseDown={(e) => {
+                      e.preventDefault()
+                      handleSuggestionClick(suggestion)
+                    }}
+                  >
+                    <svg
+                      className='suggestion-icon'
+                      width='14'
+                      height='14'
+                      viewBox='0 0 24 24'
+                      fill='none'
+                      stroke='currentColor'
+                      strokeWidth='2'
+                      aria-hidden='true'
+                    >
+                      <circle cx='12' cy='12' r='9' />
+                      <polyline points='12 7 12 12 15 14' />
+                    </svg>
+                    <span className='suggestion-text'>{suggestion}</span>
+                    {!keyword.trim() && (
+                      <button
+                        type='button'
+                        className='suggestion-remove'
+                        aria-label={`Xóa ${suggestion} khỏi lịch sử`}
+                        onMouseDown={(e) => {
+                          e.preventDefault()
+                          e.stopPropagation()
+                          removeHistoryItem(suggestion, e)
+                        }}
+                      >
+                        <svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+                          <path d='M18 6 6 18M6 6l12 12' />
+                        </svg>
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </CatalogSearchBar>
+
+          <div className={`search-filters-panel ${showFilters ? 'show' : ''}`}>
+            <div className='filters-grid'>
+              <div className='filter-group'>
+                <label htmlFor='filter-category'>Thể loại</label>
+                <select id='filter-category' value={filters.category} onChange={(e) => handleFilterChange('category', e.target.value)}>
+                  {CATEGORIES.map(cat => (
+                    <option key={cat.slug} value={cat.slug}>{cat.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div className='filter-group'>
+                <label htmlFor='filter-country'>Quốc gia</label>
+                <select id='filter-country' value={filters.country} onChange={(e) => handleFilterChange('country', e.target.value)}>
+                  {COUNTRIES.map(c => (
+                    <option key={c.slug} value={c.slug}>{c.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div className='filter-group'>
+                <label htmlFor='filter-year'>Năm</label>
+                <select id='filter-year' value={filters.year} onChange={(e) => handleFilterChange('year', e.target.value)}>
+                  {YEARS.map(y => (
+                    <option key={y.value} value={y.value}>{y.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div className='filter-group'>
+                <label htmlFor='filter-lang'>Ngôn ngữ</label>
+                <select id='filter-lang' value={filters.sort_lang} onChange={(e) => handleFilterChange('sort_lang', e.target.value)}>
+                  {SORT_LANGS.map(lang => (
+                    <option key={lang.slug} value={lang.slug}>{lang.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div className='filter-group'>
+                <label htmlFor='filter-sort-field'>Sắp xếp theo</label>
+                <select id='filter-sort-field' value={filters.sort_field} onChange={(e) => handleFilterChange('sort_field', e.target.value)}>
+                  {SORT_FIELDS.map(sf => (
+                    <option key={sf.value} value={sf.value}>{sf.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div className='filter-group'>
+                <label htmlFor='filter-sort-type'>Thứ tự</label>
+                <select id='filter-sort-type' value={filters.sort_type} onChange={(e) => handleFilterChange('sort_type', e.target.value)}>
+                  {SORT_TYPES.map(st => (
+                    <option key={st.value} value={st.value}>{st.label}</option>
+                  ))}
+                </select>
+              </div>
             </div>
-          )}
-        </div>
 
-        {/* Error */}
-        {error && <div className='error-message'>{error}</div>}
+            {activeFilterCount > 0 && (
+              <div className='active-filters'>
+                {filters.category && (
+                  <span className='filter-tag'>
+                    {CATEGORIES.find(c => c.slug === filters.category)?.name}
+                    <button type='button' aria-label='Bỏ lọc thể loại' onClick={() => handleFilterChange('category', '')}>×</button>
+                  </span>
+                )}
+                {filters.country && (
+                  <span className='filter-tag'>
+                    {COUNTRIES.find(c => c.slug === filters.country)?.name}
+                    <button type='button' aria-label='Bỏ lọc quốc gia' onClick={() => handleFilterChange('country', '')}>×</button>
+                  </span>
+                )}
+                {filters.year && (
+                  <span className='filter-tag'>
+                    Năm {filters.year}
+                    <button type='button' aria-label='Bỏ lọc năm' onClick={() => handleFilterChange('year', '')}>×</button>
+                  </span>
+                )}
+                {filters.sort_lang && (
+                  <span className='filter-tag'>
+                    {SORT_LANGS.find(l => l.slug === filters.sort_lang)?.name}
+                    <button type='button' aria-label='Bỏ lọc ngôn ngữ' onClick={() => handleFilterChange('sort_lang', '')}>×</button>
+                  </span>
+                )}
+                <button type='button' className='filter-reset-link' onClick={resetFilters}>
+                  Xóa tất cả
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
 
-        {/* Loading */}
+        {error && <div className='catalog-error'>{error}</div>}
+
         {loading ? (
-          <div className='loading-container'>
-            <div className='loading-grid'>
+          <div className='catalog-loading-state'>
+            <div className='catalog-grid'>
               {Array.from({ length: 12 }).map((_, i) => (
-                <div key={`skeleton-${i}`} className='movie-card-skeleton'></div>
+                <div key={`skeleton-${i}`} className='catalog-skeleton'></div>
               ))}
             </div>
           </div>
         ) : (
           <>
-            {/* Movies Grid — same structure as AnimeList */}
-            <div className='movies-grid'>
-              {items.map((movie, idx) => (
-                <div
-                  key={movie?.slug || idx}
-                  className='movie-card'
-                  onClick={() => handleMovieClick(movie)}
-                >
-                  <div className='movie-poster'>
-                    <img
-                      src={movie?._poster || movie?._backdrop || ''}
-                      alt={movie?.name || movie?.origin_name || 'movie'}
-                      loading='lazy'
-                      onError={(e) => { e.target.src = movie?._backdrop || '' }}
-                    />
-                    <div className='movie-overlay'>
-                      <div className='movie-info'>
-                        <h3>{movie?.name || movie?.origin_name}</h3>
-                        <p>{movie?.year}{movie?.time ? ` • ${movie.time}` : ''}</p>
-                        {movie?.quality && <span className='quality'>{movie.quality}</span>}
-                        {movie?.lang && <span className='lang-tag'>{movie.lang}</span>}
-                        {movie?.episode_current && (
-                          <span className='episode-tag'>{movie.episode_current}</span>
-                        )}
-                      </div>
-                      <button className='play-btn'>▶</button>
+            {!keyword.trim() && items.length === 0 && !error && (
+              <div className='search-idle-state'>
+                <p className='search-idle-text'>Nhập tên phim, diễn viên hoặc đạo diễn để tìm kiếm trong kho phim.</p>
+                {searchHistory.length > 0 && (
+                  <div className='search-recent-block'>
+                    <span className='search-recent-label'>Tìm kiếm gần đây</span>
+                    <div className='search-recent-chips'>
+                      {searchHistory.map((item, idx) => (
+                        <button
+                          key={idx}
+                          type='button'
+                          className='search-recent-chip'
+                          onClick={() => handleSuggestionClick(item)}
+                        >
+                          {item}
+                        </button>
+                      ))}
                     </div>
                   </div>
-                </div>
-              ))}
+                )}
+              </div>
+            )}
+
+            <div className='catalog-grid'>
+              {items.map((movie, idx) => {
+                const tags = []
+                if (movie?.quality) tags.push({ label: movie.quality, accent: true })
+                if (movie?.lang) tags.push({ label: movie.lang })
+                if (movie?.episode_current) tags.push({ label: movie.episode_current })
+
+                const subtitle = [movie?.year, movie?.time].filter(Boolean).join(' • ')
+
+                return (
+                  <CatalogMovieCard
+                    key={movie?.slug || idx}
+                    movie={movie}
+                    onClick={handleMovieClick}
+                    fallbackAlt='Phim'
+                    subtitle={subtitle}
+                    tags={tags}
+                    onImageError={(e) => {
+                      if (movie?._backdrop && e.target.src !== movie._backdrop) {
+                        e.target.src = movie._backdrop
+                      }
+                    }}
+                  />
+                )
+              })}
             </div>
 
-            {/* No Results */}
             {keyword.trim() && items.length === 0 && !error && (
-              <div className='no-results'>
+              <div className='catalog-empty'>
                 <h3>Không tìm thấy kết quả cho "{keyword}"</h3>
-                <p>Thử thay đổi từ khóa hoặc điều chỉnh bộ lọc</p>
+                <p>Thử thay đổi từ khóa hoặc điều chỉnh bộ lọc tìm kiếm.</p>
+                {activeFilterCount > 0 && (
+                  <div className='catalog-empty-actions'>
+                    <button type='button' className='catalog-btn-secondary' onClick={resetFilters}>
+                      Đặt lại bộ lọc
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
-            {/* Pagination — same structure as AnimeList */}
-            {totalPages > 1 && (
-              <div className='pagination'>
-                <button
-                  disabled={page <= 1}
-                  onClick={() => handlePageChange(page - 1)}
-                  className='pagination-btn'
-                >
-                  ← Trang trước
-                </button>
-
-                <div className='page-numbers'>
-                  {getPageNumbers().map((pageNum, index) => (
-                    pageNum === '...' ? (
-                      <span key={`dots-${index}`} className='dots'>...</span>
-                    ) : (
-                      <button
-                        key={`page-${pageNum}`}
-                        className={`page-btn ${pageNum === page ? 'active' : ''}`}
-                        onClick={() => handlePageChange(pageNum)}
-                      >
-                        {pageNum}
-                      </button>
-                    )
-                  ))}
-                </div>
-
-                <button
-                  disabled={page >= totalPages}
-                  onClick={() => handlePageChange(page + 1)}
-                  className='pagination-btn'
-                >
-                  Trang sau →
-                </button>
-              </div>
-            )}
+            <CatalogPagination page={page} totalPages={totalPages} onPageChange={handlePageChange} />
           </>
         )}
-      </div>
+      </main>
 
       <Footer />
 
-      {/* Movie Details Panel */}
       <MovieDetailsPanel
         open={showDetails}
         onClose={() => setShowDetails(false)}

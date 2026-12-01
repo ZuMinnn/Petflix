@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
+import '../../styles/catalog.css'
 import './AnimeList.css'
 import Navbar from '../../components/Navbar/Navbar'
 import Footer from '../../components/Footer/Footer'
 import MovieDetailsPanel from '../../components/MovieDetailsPanel/MovieDetailsPanel'
+import CatalogMovieCard from '../../components/CatalogMovieCard/CatalogMovieCard'
+import CatalogPagination from '../../components/CatalogPagination/CatalogPagination'
 import { fetchLatestMoviesV3, fetchMovieDetailBySlug, searchMovies, fetchAnimeMovies, fetchMoviesByCategory, buildPhimApiImageUrl } from '../../services/phimapi'
 import { fetchTmdbById, buildTmdbImagePath } from '../../services/tmdb'
 
@@ -29,12 +32,11 @@ const AnimeList = () => {
   const [, setDetailLoading] = useState(false)
   
   // Search states
-  const [searchKeyword, setSearchKeyword] = useState(keyword)
   const [allSearchResults, setAllSearchResults] = useState([]) // Store all search results
   const [isSearchMode, setIsSearchMode] = useState(!!keyword)
   
   // Page title
-  const pageTitle = keyword ? `Tìm kiếm anime: "${keyword}"` : 'Anime - Wibu Heaven'
+  const pageTitle = keyword ? `Kết quả cho "${keyword}"` : 'Anime'
   
   // Helper function to build anime API URL
   const buildAnimeApiUrl = (page = 1, limit = 64, additionalParams = {}) => {
@@ -65,17 +67,14 @@ const AnimeList = () => {
       phimApiUrl = buildPhimApiImageUrl(anime?.thumb_url) || buildPhimApiImageUrl(anime?.poster_url)
     }
     
-    // Improved anime placeholder với gradient và icon
-    let animePlaceholder = ''
-    if (imageType === 'poster') {
-      const animeTitle = encodeURIComponent((anime?.name || anime?.origin_name || 'ANIME').slice(0, 20))
-      animePlaceholder = `https://via.placeholder.com/342x513/667eea/ffffff?text=${animeTitle}`
-    } else {
-      const animeTitle = encodeURIComponent((anime?.name || anime?.origin_name || 'ANIME BACKDROP').slice(0, 15))
-      animePlaceholder = `https://via.placeholder.com/780x439/667eea/ffffff?text=${animeTitle}`
-    }
-    
-    return tmdbPath || phimApiUrl || animePlaceholder
+    const safeTitle = (anime?.name || anime?.origin_name || 'Anime')
+      .replace(/[<>&"']/g, '')
+      .slice(0, 26)
+    const fallbackSvg = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="342" height="513" viewBox="0 0 342 513"><rect width="342" height="513" fill="#181818"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#8c8c8c" font-family="sans-serif" font-size="16" font-weight="600">${safeTitle}</text></svg>`
+    )}`
+
+    return tmdbPath || phimApiUrl || fallbackSvg
   }
   
 
@@ -819,9 +818,8 @@ const AnimeList = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, keyword])
   
-  // Update search keyword state when URL changes
+  // Update search mode state when URL changes
   useEffect(() => {
-    setSearchKeyword(keyword)
     setIsSearchMode(!!keyword)
     // Clear search results if keyword changes
     if (!keyword) {
@@ -829,50 +827,19 @@ const AnimeList = () => {
     }
   }, [keyword])
 
-  // Handle page change - chỉ cho phép nhảy tối đa 2 trang
+  // Handle page change
   const handlePageChange = (newPage) => {
-    if (newPage < 1) return
-    
-    // Giới hạn: chỉ cho phép nhảy tối đa 2 trang từ trang hiện tại
-    const maxJump = 2
-    if (Math.abs(newPage - page) > maxJump) {
-      return
-    }
-    
+    if (newPage < 1 || newPage > totalPages) return
+
     const params = { page: newPage.toString() }
     if (keyword) params.keyword = keyword
-    
+
     setSearchParams(params)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
-  
-  // Handle search
-  const handleSearch = () => {
-    if (searchKeyword.trim() === keyword) return
-    
-    const params = { page: '1' }
-    if (searchKeyword.trim()) {
-      params.keyword = searchKeyword.trim()
-    }
-    
-    setSearchParams(params)
-  }
-  
-  // Handle search input change
-  const handleSearchInputChange = (e) => {
-    setSearchKeyword(e.target.value)
-  }
-  
-  // Handle search on Enter key
-  const handleSearchKeyPress = (e) => {
-    if (e.key === 'Enter') {
-      handleSearch()
-    }
-  }
-  
+
   // Clear search
   const clearSearch = () => {
-    setSearchKeyword('')
     setSearchParams({ page: '1' })
   }
 
@@ -881,9 +848,9 @@ const AnimeList = () => {
     setSelectedMovie(movie)
     setMovieDetail(null)
     setShowDetails(true)
-    
+
     if (!movie?.slug) return
-    
+
     try {
       setDetailLoading(true)
       const detail = await fetchMovieDetailBySlug(movie.slug)
@@ -895,205 +862,112 @@ const AnimeList = () => {
     }
   }
 
-  // Generate page numbers for pagination
-  const getPageNumbers = () => {
-    const delta = 2 // Show 2 pages before and after current
-    const range = []
-    const rangeWithDots = []
-
-    for (let i = Math.max(2, page - delta); i <= Math.min(totalPages - 1, page + delta); i++) {
-      range.push(i)
-    }
-
-    if (page - delta > 2) {
-      rangeWithDots.push(1, '...')
-    } else {
-      rangeWithDots.push(1)
-    }
-
-    rangeWithDots.push(...range)
-
-    if (page + delta < totalPages - 1) {
-      rangeWithDots.push('...', totalPages)
-    } else if (totalPages > 1) {
-      rangeWithDots.push(totalPages)
-    }
-
-    return rangeWithDots
-  }
-
   return (
-    <div className='anime-list-page'>
+    <div className='catalog-page anime-list-page'>
       <Navbar />
-      
-      <div className='anime-list-container'>
-        {/* Header */}
-        <div className='movies-header'>
-          <button onClick={() => navigate('/')} className='back-btn'>
-            ← Trang chủ
-          </button>
-          <h1>{pageTitle}</h1>
-          <p>Trang {page} / {totalPages} • {totalItems.toLocaleString()} anime</p>
-        </div>
 
-        {/* Search Bar
-        <div className='search-bar-container'>
-          <div className='search-bar'>
-            <input 
-              type='text'
-              placeholder='Tìm kiếm anime theo tên, thể loại...' 
-              value={searchKeyword} 
-              onChange={handleSearchInputChange}
-              onKeyPress={handleSearchKeyPress}
-              className='search-input'
-            />
-            {searchKeyword && (
-              <button className='search-clear' onClick={clearSearch}>
-                ✕
-              </button>
-            )}
-            <button className='search-btn' onClick={handleSearch}>
-               Tìm kiếm
+      <main className='catalog-container'>
+        <header className='catalog-header'>
+          <div className='catalog-header-left'>
+            <button type='button' onClick={() => navigate('/')} className='catalog-breadcrumb'>
+              <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+                <path d='m15 18-6-6 6-6' />
+              </svg>
+              <span>Trang chủ</span>
+            </button>
+            <div className='catalog-title-row'>
+              <h1 className='catalog-title'>{pageTitle}</h1>
+              <span className='catalog-meta'>
+                Trang {page} / {totalPages} • {totalItems.toLocaleString()} anime
+              </span>
+            </div>
+          </div>
+        </header>
+
+        {keyword && (
+          <div className='catalog-search-active-bar'>
+            <span>
+              Đang hiển thị kết quả anime cho <strong>"{keyword}"</strong>
+            </span>
+            <button type='button' className='catalog-reset-btn' onClick={clearSearch}>
+              Xem tất cả anime
             </button>
           </div>
-          
-          {keyword && (
-            <div className='search-info'>
-              <span>Kết quả tìm kiếm anime cho: "<strong>{keyword}</strong>"</span>
-              <button className='clear-search-link' onClick={clearSearch}>
-                Xem tất cả anime
-              </button>
-            </div>
-          )}
-        </div> */}
+        )}
 
-        {/* Error Message */}
-        {error && <div className='error-message'>{error}</div>}
+        {error && <div className='catalog-error'>{error}</div>}
 
-        {/* Loading State */}
         {loading ? (
-          <div className='loading-container'>
+          <div className='catalog-loading-state'>
             {isSearchMode && keyword ? (
-              <div className='search-loading'>
-                <div className='loading-spinner'></div>
-                <p>Đang tìm kiếm anime "{keyword}" toàn bộ...</p>
-                <p className='loading-subtitle'>Đang tìm kiếm trong kho anime...</p>
-                <div className='search-strategies'>
-                  <div>✓ Tìm kiếm trực tiếp anime</div>
-                  <div>✓ Tìm từng từ riêng lẻ</div>
-                  <div>✓ Tìm từ đồng nghĩa anime</div>
-                  <div>✓ Lọc từ anime mới nhất</div>
-                </div>
+              <div className='catalog-search-loading'>
+                <div className='catalog-spinner'></div>
+                <p className='catalog-search-loading-title'>Đang tìm kiếm anime "{keyword}"...</p>
+                <p className='catalog-search-loading-sub'>Đang quét danh mục hoạt hình và kết quả liên quan</p>
               </div>
             ) : (
-              <div className='loading-grid'>
-                {Array.from({length: 20}).map((_, i) => (
-                  <div key={`skeleton-${i}`} className='movie-card-skeleton'></div>
+              <div className='catalog-grid'>
+                {Array.from({ length: 20 }).map((_, i) => (
+                  <div key={`skeleton-${i}`} className='catalog-skeleton'></div>
                 ))}
               </div>
             )}
           </div>
         ) : (
           <>
-            {/* Movies Grid */}
-            <div className='movies-grid'>
-              {movies.map((movie, index) => (
-                <div 
-                  key={movie.slug ? `movie-${movie.slug}` : `movie-index-${index}`} 
-                  className='movie-card'
-                  onClick={() => handleMovieClick(movie)}
-                >
-                  <div className='movie-poster'>
-                    <img 
-                      src={movie?._poster || movie?._backdrop || ''} 
-                      alt={movie?.name || movie?.origin_name || 'anime'} 
-                      loading='lazy'
-                    />
-                    <div className='movie-overlay'>
-                      <div className='movie-info'>
-                        <h3>{movie?.name || movie?.origin_name}</h3>
-                        <p>{movie?.year || movie?._tmdb?.release_date?.split('-')[0]}</p>
-                        {movie?.quality && <span className='quality'>{movie.quality}</span>}
-                        <span className='anime-tag'>Anime</span>
-                        {movie?._tmdb && (
-                          <span className='tmdb-indicator' title='Có dữ liệu TMDB chất lượng cao'>
-                            HD
-                          </span>
-                        )}
-                      </div>
-                      <button className='play-btn'>▶</button>
-                    </div>
-                  </div>
-                </div>
-              ))}
+            <div className='catalog-grid'>
+              {movies.map((movie, index) => {
+                const tags = []
+                if (movie?.quality) tags.push({ label: movie.quality, accent: true })
+                tags.push({ label: 'Anime' })
+                if (movie?._tmdb) tags.push({ label: 'HD', title: 'Có dữ liệu TMDB chất lượng cao' })
+
+                return (
+                  <CatalogMovieCard
+                    key={movie.slug ? `movie-${movie.slug}` : `movie-index-${index}`}
+                    movie={movie}
+                    onClick={handleMovieClick}
+                    fallbackAlt='Anime'
+                    tags={tags}
+                  />
+                )
+              })}
             </div>
 
-            {/* No Results */}
             {movies.length === 0 && !loading && (
-              <div className='no-results'>
+              <div className='catalog-empty'>
                 <h3>Không tìm thấy anime nào</h3>
-                <p><strong>Trang hiện tại:</strong> {page}</p>
-                <p><strong>Tổng số trang:</strong> {totalPages}</p>
-                <p><strong>Tổng số anime:</strong> {totalItems}</p>
-                
-                <div style={{ marginTop: '20px', display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
-                  <button onClick={() => loadMovies(page, keyword)}>Thử lại</button>
+                <p>
+                  Trang {page} / {totalPages} • Tổng {totalItems.toLocaleString()} anime
+                </p>
+                <div className='catalog-empty-actions'>
+                  <button type='button' className='catalog-btn-primary' onClick={() => loadMovies(page, keyword)}>
+                    Thử lại
+                  </button>
                   {page > 1 && (
-                    <button onClick={() => handlePageChange(1)}>Về trang 1</button>
+                    <button type='button' className='catalog-btn-secondary' onClick={() => handlePageChange(1)}>
+                      Về trang 1
+                    </button>
                   )}
-                  <button onClick={() => navigate('/')}>Về trang chủ</button>
+                  <button type='button' className='catalog-btn-secondary' onClick={() => navigate('/')}>
+                    Về trang chủ
+                  </button>
                 </div>
               </div>
             )}
 
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <div className='pagination'>
-                <button 
-                  disabled={page <= 1} 
-                  onClick={() => handlePageChange(page - 1)}
-                  className='pagination-btn'
-                >
-                  ← Trang trước
-                </button>
-                
-                <div className='page-numbers'>
-                  {getPageNumbers().map((pageNum, index) => (
-                    pageNum === '...' ? (
-                      <span key={`dots-${index}`} className='dots'>...</span>
-                    ) : (
-                      <button
-                        key={`page-${pageNum}`}
-                        className={`page-btn ${pageNum === page ? 'active' : ''}`}
-                        onClick={() => handlePageChange(pageNum)}
-                      >
-                        {pageNum}
-                      </button>
-                    )
-                  ))}
-                </div>
-                
-                <button 
-                  disabled={page >= totalPages} 
-                  onClick={() => handlePageChange(page + 1)}
-                  className='pagination-btn'
-                >
-                  Trang sau →
-                </button>
-              </div>
-            )}
+            <CatalogPagination page={page} totalPages={totalPages} onPageChange={handlePageChange} />
           </>
         )}
-      </div>
-      
+      </main>
+
       <Footer />
-      
-      {/* Movie Details Panel */}
-      <MovieDetailsPanel 
-        open={showDetails} 
-        onClose={() => setShowDetails(false)} 
-        movie={selectedMovie} 
-        detail={movieDetail} 
+
+      <MovieDetailsPanel
+        open={showDetails}
+        onClose={() => setShowDetails(false)}
+        movie={selectedMovie}
+        detail={movieDetail}
       />
     </div>
   )

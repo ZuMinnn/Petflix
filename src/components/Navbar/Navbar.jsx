@@ -30,11 +30,11 @@ const Navbar = () => {
             setUserName(userData.name);
           } else {
             // Fallback to email if name is not available
-            setUserName(user.email?.split('@')[0] || 'User');
+            setUserName(user.email?.split('@')[0] || 'Người dùng');
           }
         } catch (error) {
           console.error('Error fetching user data:', error);
-          setUserName(user.email?.split('@')[0] || 'User');
+          setUserName(user.email?.split('@')[0] || 'Người dùng');
         }
       } else {
         setUserName('');
@@ -64,15 +64,15 @@ const Navbar = () => {
       <div className="navbar-left">
         <img 
           src={logo} 
-          alt="Petflix Logo" 
+          alt="Logo Petflix" 
           onClick={handleHomeClick}
           style={{ cursor: 'pointer' }}
         />
         <ul className={isMobileMenuOpen ? 'mobile-active' : ''}>
-            <li onClick={() => { handleHomeClick(); setIsMobileMenuOpen(false); }} style={{ cursor: 'pointer' }}>Home</li>
-            <li onClick={() => { navigate('/simple-movies?page=1'); setIsMobileMenuOpen(false); }} style={{ cursor: 'pointer' }}>TV Shows</li>
-            <li onClick={() => { navigate('/simple-movies?page=1'); setIsMobileMenuOpen(false); }} style={{ cursor: 'pointer' }}>Movies</li>
-            <li onClick={() => { navigate('/simple-movies?page=1'); setIsMobileMenuOpen(false); }} style={{ cursor: 'pointer' }}>New & Popular</li>
+            <li onClick={() => { handleHomeClick(); setIsMobileMenuOpen(false); }} style={{ cursor: 'pointer' }}>Trang chủ</li>
+            <li onClick={() => { navigate('/simple-movies?page=1'); setIsMobileMenuOpen(false); }} style={{ cursor: 'pointer' }}>Phim bộ</li>
+            <li onClick={() => { navigate('/simple-movies?page=1'); setIsMobileMenuOpen(false); }} style={{ cursor: 'pointer' }}>Phim lẻ</li>
+            <li onClick={() => { navigate('/simple-movies?page=1'); setIsMobileMenuOpen(false); }} style={{ cursor: 'pointer' }}>Mới & Phổ biến</li>
             <li onClick={() => { navigate('/anime-list?page=1'); setIsMobileMenuOpen(false); }} style={{ cursor: 'pointer' }}>Anime</li>
             <li className="mobile-only-item mobile-menu-divider"></li>
             <li className="mobile-only-item" onClick={() => { navigate('/watch-history'); setIsMobileMenuOpen(false); }} style={{ cursor: 'pointer' }}>Lịch sử xem</li>
@@ -86,15 +86,15 @@ const Navbar = () => {
             <line x1="3" y1="18" x2="21" y2="18"></line>
           </svg>
         </div>
-        <img src={search_icon} alt="" className='icons' onClick={() => navigate('/search')} />
-        <p>{userName || 'User'}</p>
-        <img src={bell_icon} alt="" className='icons' />
+        <img src={search_icon} alt="Tìm kiếm" title="Tìm kiếm" className='icons' onClick={() => navigate('/search')} />
+        <p>{userName || 'Người dùng'}</p>
+        <img src={bell_icon} alt="Thông báo" title="Thông báo" className='icons' />
         <div className={`navbar-profile ${isProfileOpen ? 'profile-active' : ''}`} ref={profileRef} onClick={() => setIsProfileOpen(!isProfileOpen)}>
-          <img src={profile_img} alt="" className='profile' />
+          <img src={profile_img} alt="Hồ sơ" className='profile' />
           <img src={caret_icon} alt=""  />
           <div className="dropdown">
             <p onClick={(e) => { e.stopPropagation(); setIsProfileOpen(false); navigate('/watch-history'); }}>Phim đã xem</p>
-            <p onClick={(e) => { e.stopPropagation(); setIsProfileOpen(false); logout(); }}>Sign Out of Petfilx</p>
+            <p onClick={(e) => { e.stopPropagation(); setIsProfileOpen(false); logout(); }}>Đăng xuất khỏi Petflix</p>
           </div>
         </div>
       </div>
